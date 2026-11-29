@@ -35,6 +35,12 @@ public class ClaimService {
             throw new IllegalStateException("Cannot claim an item that has already been returned or closed");
         }
 
+        // A user cannot claim an item that they reported as FOUND
+        if ("FOUND".equalsIgnoreCase(item.getType()) && item.getReporterEmail() != null
+                && item.getReporterEmail().equalsIgnoreCase(claim.getClaimantEmail())) {
+            throw new IllegalStateException("You cannot claim an item that you reported finding.");
+        }
+
         // Check for existing pending claim by the same user for this item to prevent duplicates
         List<Claim> existing = storage.getClaimsByEmail(claim.getClaimantEmail());
         for (Claim c : existing) {

@@ -182,6 +182,13 @@ export const App: React.FC = () => {
       setCurrentUserName(stored.name);
       setUserRole(stored.role);
     }
+
+    const userEmail = currentUser || stored?.email || '';
+    if (target.type === 'FOUND' && target.reporterEmail && userEmail && target.reporterEmail.toLowerCase() === userEmail.toLowerCase()) {
+      alert("You cannot claim an item that you reported finding.");
+      return;
+    }
+
     setClaimTargetItem(target);
     setClaimModalOpen(true);
   };
@@ -329,6 +336,7 @@ export const App: React.FC = () => {
                 setActiveTab('matches');
               }}
               onClaimItem={(item) => handleInitiateClaim(item)}
+              currentUserEmail={currentUser}
               searchQuery={searchQuery}
               onClearSearch={() => setSearchQuery('')}
             />

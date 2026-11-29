@@ -40,6 +40,14 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  // A person who reported the item as FOUND cannot claim it
+  const isFounder = Boolean(
+    targetItem.type === 'FOUND' &&
+    targetItem.reporterEmail &&
+    currentUserEmail &&
+    targetItem.reporterEmail.toLowerCase() === currentUserEmail.toLowerCase()
+  );
+
   // Determine category-specific + universal questions
   const { categoryLabel, questions } = useMemo(() => {
     const cat = (targetItem.category || '').toLowerCase();
@@ -231,6 +239,13 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
     e.preventDefault();
     setErrorMsg('');
 
+    // A person who reported the item as FOUND cannot claim it
+    if (targetItem.type === 'FOUND' && targetItem.reporterEmail && currentUserEmail && 
+        targetItem.reporterEmail.toLowerCase() === currentUserEmail.toLowerCase()) {
+      setErrorMsg('You cannot claim an item that you reported finding.');
+      return;
+    }
+
     // Check that required questions are answered
     for (const q of questions) {
       if (q.required && (!answers[q.id] || !answers[q.id].trim())) {
@@ -347,6 +362,25 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
 
         {/* Scrollable Body */}
         <form onSubmit={handleSubmit} style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+          {isFounder && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '12px 16px',
+              backgroundColor: 'rgba(239, 68, 68, 0.08)',
+              color: '#b91c1c',
+              border: '1px solid rgba(239, 68, 68, 0.25)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              marginBottom: 16
+            }}>
+              <AlertCircle size={18} />
+              <span>You reported finding this item. The founder who found an item cannot file an ownership claim on it.</span>
+            </div>
+          )}
+
           {errorMsg && (
             <div style={{
               display: 'flex',
@@ -533,10 +567,10 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isFounder}
               className="btn-primary"
             >
-              {isSubmitting ? 'Submitting Verification...' : 'Submit Claim & Answers'}
+              {isSubmitting ? 'Submitting Verification...' : isFounder ? 'Cannot Claim Own Found Item' : 'Submit Claim & Answers'}
             </button>
           </div>
         </form>

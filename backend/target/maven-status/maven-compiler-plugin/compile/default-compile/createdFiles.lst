@@ -9,6 +9,7 @@ com\lostfound\controller\ItemController.class
 com\lostfound\ds\QuadTree$BoundingBox.class
 com\lostfound\controller\MatchController.class
 com\lostfound\config\WebCorsConfig.class
+com\lostfound\service\ClaimService.class
 com\lostfound\model\Item.class
 com\lostfound\ds\QuadTree.class
 com\lostfound\ds\BinaryHeap.class

@@ -137,13 +137,19 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
                 </div>
 
                 {m.foundItem && m.foundItem.status !== 'RETURNED' && (
-                  <button
-                    onClick={() => onInitiateClaim(m.foundItem!, m.lostItem)}
-                    className="btn-primary"
-                    style={{ padding: '8px 18px', fontSize: '0.84rem' }}
-                  >
-                    Claim Found Item
-                  </button>
+                  (currentUser && m.foundItem.reporterEmail && m.foundItem.reporterEmail.toLowerCase() === currentUser.toLowerCase()) ? (
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '6px 12px' }}>
+                      Reported by you
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => onInitiateClaim(m.foundItem!, m.lostItem)}
+                      className="btn-primary"
+                      style={{ padding: '8px 18px', fontSize: '0.84rem' }}
+                    >
+                      Claim Found Item
+                    </button>
+                  )
                 )}
               </div>
 

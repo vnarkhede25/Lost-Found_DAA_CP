@@ -193,18 +193,34 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             paddingTop: 16,
             borderTop: '1px solid var(--border-subtle)'
           }}>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               {item.type === 'FOUND' && item.status !== 'RETURNED' && item.status !== 'CLOSED' && (
-                <button
-                  onClick={() => {
-                    onClose();
-                    onClaimItem(item);
-                  }}
-                  className="btn-primary"
-                  style={{ padding: '10px 20px' }}
-                >
-                  <Shield size={16} /> Claim This Item
-                </button>
+                isOwner ? (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'rgba(2, 132, 199, 0.08)',
+                    color: '#0369a1',
+                    fontSize: '0.84rem',
+                    fontWeight: 600
+                  }}>
+                    <CheckCircle2 size={15} /> You Reported This Found Item
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => {
+                      onClose();
+                      onClaimItem(item);
+                    }}
+                    className="btn-primary"
+                    style={{ padding: '10px 20px' }}
+                  >
+                    <Shield size={16} /> Claim This Item
+                  </button>
+                )
               )}
 
               <button

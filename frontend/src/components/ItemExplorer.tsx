@@ -18,6 +18,7 @@ interface ItemExplorerProps {
   onSelectItem: (item: Item) => void;
   onCheckMatches: (item: Item) => void;
   onClaimItem: (item: Item) => void;
+  currentUserEmail?: string;
   searchQuery?: string;
   onClearSearch?: () => void;
 }
@@ -45,6 +46,7 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
   onSelectItem,
   onCheckMatches,
   onClaimItem,
+  currentUserEmail = '',
   searchQuery = '',
   onClearSearch
 }) => {
@@ -542,13 +544,19 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
                   Inspect
                 </button>
                 {item.type === 'FOUND' && item.status !== 'RETURNED' && item.status !== 'CLOSED' && (
-                  <button
-                    onClick={() => onClaimItem(item)}
-                    className="btn-primary"
-                    style={{ padding: '8px 16px', fontSize: '0.82rem' }}
-                  >
-                    Claim Item
-                  </button>
+                  (currentUserEmail && item.reporterEmail && item.reporterEmail.toLowerCase() === currentUserEmail.toLowerCase()) ? (
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '6px 10px' }}>
+                      Reported by you
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => onClaimItem(item)}
+                      className="btn-primary"
+                      style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                    >
+                      Claim Item
+                    </button>
+                  )
                 )}
               </div>
             </div>
