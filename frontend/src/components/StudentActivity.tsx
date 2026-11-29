@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   FileText, Clock, CheckCircle2, AlertCircle,
   Package, Edit3, Trash2, Phone, Mail, UserCheck, Inbox, ArrowRight,
-  ShieldCheck, XCircle, Share2
+  ShieldCheck, XCircle, Share2, Lock, Sparkles
 } from 'lucide-react';
 import type { Item, Claim } from '../types';
 import { apiClient } from '../api/client';
@@ -88,6 +88,131 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
     const statusMatch = historyStatus === 'ALL' || item.status === historyStatus;
     return typeMatch && statusMatch;
   });
+
+  const renderProofDetails = (proofText?: string) => {
+    if (!proofText) return <span style={{ color: 'var(--text-muted)' }}>No proof text provided.</span>;
+
+    if (proofText.includes('• ') || proofText.startsWith('[')) {
+      const lines = proofText.split('\n');
+      const header = lines[0]?.startsWith('[') ? lines[0].replace(/[\[\]]/g, '') : null;
+      const bulletItems = lines.filter(l => l.startsWith('• '));
+
+      return (
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {header && (
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--primary)', letterSpacing: '0.04em' }}>
+              {header}
+            </div>
+          )}
+          {bulletItems.map((line, idx) => {
+            const colonPos = line.indexOf(':');
+            if (colonPos > -1) {
+              const question = line.substring(2, colonPos).trim();
+              const answer = line.substring(colonPos + 1).trim();
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    padding: '6px 10px',
+                    backgroundColor: '#ffffff',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: '0.82rem'
+                  }}
+                >
+                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>{question}</div>
+                  <div style={{ color: 'var(--text-secondary)' }}>{answer}</div>
+                </div>
+              );
+            }
+            return <div key={idx} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{line}</div>;
+          })}
+        </div>
+      );
+    }
+
+    return <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>"{proofText}"</span>;
+  };
+
+  const renderVerificationBadge = (claim: Claim) => {
+    const isPhysical = claim.autoVerificationResult === 'PHYSICAL_VERIFICATION_REQUIRED' || 
+                       claim.item?.verificationMode === 'PHYSICAL_INSPECTION';
+
+    if (isPhysical) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(5, 150, 105, 0.1)',
+          color: '#059669',
+          border: '1px solid rgba(5, 150, 105, 0.3)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <UserCheck size={12} /> Physical Handover Check
+        </span>
+      );
+    }
+
+    const score = claim.verificationScore ?? 0;
+    if (claim.autoVerificationResult === 'HIGH_CONFIDENCE' || score >= 70) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(22, 163, 74, 0.12)',
+          color: '#15803d',
+          border: '1px solid rgba(22, 163, 74, 0.3)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <Sparkles size={12} /> {score}% Match • High Confidence
+        </span>
+      );
+    }
+
+    if (claim.autoVerificationResult === 'MODERATE_MATCH' || score >= 35) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(234, 179, 8, 0.12)',
+          color: '#b45309',
+          border: '1px solid rgba(234, 179, 8, 0.35)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <Sparkles size={12} /> {score}% Match • Moderate
+        </span>
+      );
+    }
+
+    return (
+      <span style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        padding: '3px 8px',
+        borderRadius: 'var(--radius-full)',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        color: '#dc2626',
+        border: '1px solid rgba(239, 68, 68, 0.3)',
+        fontSize: '0.76rem',
+        fontWeight: 700
+      }}>
+        <AlertCircle size={12} /> {score}% Match • Low Match
+      </span>
+    );
+  };
 
   const handleWithdraw = async (item: Item) => {
     if (!confirm(`Are you sure you want to withdraw the report for "${item.name}"? It will be marked as CLOSED.`)) {
@@ -575,13 +700,16 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
                     <div>
-                      <span className={`badge ${
-                        claim.status === 'APPROVED' ? 'badge-found' :
-                        claim.status === 'REJECTED' ? 'badge-lost' :
-                        claim.status === 'RETURNED_HANDED_OVER' ? 'badge-returned' : 'badge-pending'
-                      }`}>
-                        {claim.status === 'RETURNED_HANDED_OVER' ? 'RETURNED & RECOVERED' : claim.status}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span className={`badge ${
+                          claim.status === 'APPROVED' ? 'badge-found' :
+                          claim.status === 'REJECTED' ? 'badge-lost' :
+                          claim.status === 'RETURNED_HANDED_OVER' ? 'badge-returned' : 'badge-pending'
+                        }`}>
+                          {claim.status === 'RETURNED_HANDED_OVER' ? 'RETURNED & RECOVERED' : claim.status}
+                        </span>
+                        {renderVerificationBadge(claim)}
+                      </div>
                       <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: 8, marginBottom: 2 }}>
                         {claim.item ? claim.item.name : `Claim on Item #${claim.itemId}`}
                       </h4>
@@ -753,7 +881,12 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
                     fontSize: '0.84rem'
                   }}>
                     <strong style={{ display: 'block', color: 'var(--text-primary)', marginBottom: 2 }}>Submitted Ownership Proof:</strong>
-                    <span style={{ color: 'var(--text-secondary)' }}>{claim.descriptionProof}</span>
+                    {renderProofDetails(claim.descriptionProof)}
+                    {claim.verificationDetails && (
+                      <div style={{ marginTop: 8, fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Sparkles size={13} color="var(--primary)" /> {claim.verificationDetails}
+                      </div>
+                    )}
                   </div>
 
                   {claim.adminNotes && (
@@ -800,13 +933,16 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
                     <div>
-                      <span className={`badge ${
-                        claim.status === 'APPROVED' ? 'badge-found' :
-                        claim.status === 'REJECTED' ? 'badge-lost' :
-                        claim.status === 'RETURNED_HANDED_OVER' ? 'badge-returned' : 'badge-pending'
-                      }`}>
-                        {claim.status === 'RETURNED_HANDED_OVER' ? 'RETURNED & RECOVERED' : claim.status}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span className={`badge ${
+                          claim.status === 'APPROVED' ? 'badge-found' :
+                          claim.status === 'REJECTED' ? 'badge-lost' :
+                          claim.status === 'RETURNED_HANDED_OVER' ? 'badge-returned' : 'badge-pending'
+                        }`}>
+                          {claim.status === 'RETURNED_HANDED_OVER' ? 'RETURNED & RECOVERED' : claim.status}
+                        </span>
+                        {renderVerificationBadge(claim)}
+                      </div>
                       <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: 8, marginBottom: 2 }}>
                         {claim.item ? claim.item.name : `Item #${claim.itemId}`}
                       </h4>
@@ -852,13 +988,49 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
                     <strong style={{ display: 'block', color: 'var(--text-primary)', marginBottom: 2 }}>
                       Claimant's Submitted Identification Proof:
                     </strong>
-                    <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>"{claim.descriptionProof}"</span>
+                    {renderProofDetails(claim.descriptionProof)}
                     {claim.contactPhone && (
                       <div style={{ marginTop: 6, color: 'var(--text-primary)', fontSize: '0.82rem' }}>
                         <strong>Claimant Phone:</strong> {claim.contactPhone}
                       </div>
                     )}
+
+                    {/* DAA Verification Engine Result */}
+                    {claim.verificationDetails && (
+                      <div style={{
+                        marginTop: 10,
+                        padding: '8px 12px',
+                        backgroundColor: 'rgba(2, 132, 199, 0.06)',
+                        borderRadius: 'var(--radius-sm)',
+                        fontSize: '0.8rem',
+                        color: '#0369a1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6
+                      }}>
+                        <Sparkles size={14} /> <strong>DAA Verification Engine:</strong> {claim.verificationDetails}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Founder's Private Secret Challenge Reference (Visible only to this founder) */}
+                  {claim.item?.privateVerificationDetails && (
+                    <div style={{
+                      padding: '10px 14px',
+                      backgroundColor: 'rgba(79, 70, 229, 0.05)',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid rgba(79, 70, 229, 0.25)',
+                      fontSize: '0.84rem',
+                      marginBottom: 12
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#4f46e5', marginBottom: 2 }}>
+                        <Lock size={14} /> Your Secret Challenge Reference (Confidential to You):
+                      </div>
+                      <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                        "{claim.item.privateVerificationDetails}"
+                      </div>
+                    </div>
+                  )}
 
                   {/* Finder Inline Review Panel */}
                   {claim.status === 'PENDING' && reviewingClaimId === claim.id && (

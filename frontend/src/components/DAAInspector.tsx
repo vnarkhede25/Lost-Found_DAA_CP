@@ -4,12 +4,12 @@ import {
   Zap, Clock, CheckCircle2, ArrowRight, ShieldAlert, Cpu
 } from 'lucide-react';
 import type {
-  DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult
+  DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult, DAAGreedyResult
 } from '../types';
 import { apiClient } from '../api/client';
 
 export const DAAInspector: React.FC = () => {
-  const [activeConcept, setActiveConcept] = useState<'search' | 'mergeSort' | 'lcs' | 'bipartite'>('lcs');
+  const [activeConcept, setActiveConcept] = useState<'search' | 'mergeSort' | 'lcs' | 'bipartite' | 'greedy'>('lcs');
 
   // Concept 1: Search Benchmark
   const [searchQuery, setSearchQuery] = useState('library');
@@ -32,11 +32,17 @@ export const DAAInspector: React.FC = () => {
   const [bipartiteResult, setBipartiteResult] = useState<DAABipartiteResult | null>(null);
   const [bipartiteLoading, setBipartiteLoading] = useState(false);
 
+  // Concept 5: Greedy Algorithm Matching
+  const [greedyThreshold, setGreedyThreshold] = useState(0.40);
+  const [greedyResult, setGreedyResult] = useState<DAAGreedyResult | null>(null);
+  const [greedyLoading, setGreedyLoading] = useState(false);
+
   useEffect(() => {
     runSearchBenchmark();
     runMergeSortDemo();
     runLcsComparison();
     runBipartiteMatching();
+    runGreedyMatching();
   }, []);
 
   const runSearchBenchmark = async () => {
@@ -79,6 +85,16 @@ export const DAAInspector: React.FC = () => {
     }
   };
 
+  const runGreedyMatching = async () => {
+    setGreedyLoading(true);
+    try {
+      const res = await apiClient.getDAAGreedyMatching(greedyThreshold);
+      setGreedyResult(res);
+    } finally {
+      setGreedyLoading(false);
+    }
+  };
+
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 20px 60px' }}>
       {/* Header Banner */}
@@ -106,11 +122,12 @@ export const DAAInspector: React.FC = () => {
           </div>
         </div>
 
-        {/* 4 Concept Tab Selectors */}
+        {/* 5 Concept Tab Selectors */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
           {[
             { id: 'lcs', label: 'Unit III: Dynamic Programming (LCS)', icon: <FileCode size={16} /> },
             { id: 'mergeSort', label: 'Unit II: Divide & Conquer (MergeSort)', icon: <GitMerge size={16} /> },
+            { id: 'greedy', label: 'Greedy Method: Max-Weight Matching', icon: <Zap size={16} /> },
             { id: 'bipartite', label: 'Unit V: Network Flows (Bipartite)', icon: <Network size={16} /> },
             { id: 'search', label: 'Unit I: Complexity & Searching', icon: <Binary size={16} /> }
           ].map(tab => {
@@ -314,6 +331,128 @@ export const DAAInspector: React.FC = () => {
         </div>
       )}
 
+      {/* Concept: Greedy Maximum-Weight Matching */}
+      {activeConcept === 'greedy' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff' }}>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 8 }}>
+              Greedy Method: Maximum-Weight Lost–Found Matching
+            </h3>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 16 }}>
+              Heuristic algorithm that evaluates all possible Lost–Found candidate pairs, sorts them in descending order of similarity score via MergeSort, and greedily locks the highest-scoring non-conflicting pair first until no valid candidate pairs remain.
+            </p>
+
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>Score Threshold:</label>
+                <input
+                  type="number"
+                  min="0.1"
+                  max="0.9"
+                  step="0.05"
+                  value={greedyThreshold}
+                  onChange={(e) => setGreedyThreshold(Number(e.target.value))}
+                  className="form-input"
+                  style={{ width: 100 }}
+                />
+              </div>
+
+              <button
+                onClick={runGreedyMatching}
+                disabled={greedyLoading}
+                className="btn-primary"
+              >
+                <RefreshCw size={14} /> Compute Greedy Matching
+              </button>
+            </div>
+          </div>
+
+          {greedyResult && (
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Active Lost Items</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>
+                    {greedyResult.activeLostItemsCount ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Active Found Items</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>
+                    {greedyResult.activeFoundItemsCount ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Candidate Pairs (≥ Threshold)</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>
+                    {greedyResult.candidatePairsAboveThreshold ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Greedy Pairs Locked</span>
+                  <strong style={{ fontSize: '1.4rem', color: '#059669' }}>
+                    {greedyResult.greedyPairsSelected ?? greedyResult.matchedPairs?.length ?? 0}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Theoretical Analysis Card */}
+              <div style={{
+                padding: '14px 16px',
+                backgroundColor: 'rgba(2, 132, 199, 0.05)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid rgba(2, 132, 199, 0.2)',
+                marginBottom: 20,
+                fontSize: '0.84rem'
+              }}>
+                <div style={{ fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
+                  Greedy Algorithm Specification &amp; Complexity:
+                </div>
+                <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  • <strong>Greedy Choice Property:</strong> {greedyResult.theoreticalAnalysis?.greedyChoice || 'Pick highest scoring pair first.'}<br />
+                  • <strong>Time Complexity:</strong> {greedyResult.theoreticalAnalysis?.timeComplexity || 'O(L * F + E log E)'}<br />
+                  • <strong>Space Complexity:</strong> {greedyResult.theoreticalAnalysis?.spaceComplexity || 'O(E + L + F)'}
+                </div>
+              </div>
+
+              <h4 style={{ fontSize: '0.96rem', fontWeight: 700, marginBottom: 12 }}>Greedy 1-to-1 Disjoint Matches:</h4>
+              {(!greedyResult.matchedPairs || greedyResult.matchedPairs.length === 0) ? (
+                <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                  No candidate pairs above the score threshold ({greedyThreshold}).
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {greedyResult.matchedPairs.map((p, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        padding: '12px 16px',
+                        backgroundColor: 'var(--bg-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        fontSize: '0.86rem'
+                      }}
+                    >
+                      <span><strong>Lost #{p.lostItemId}:</strong> {p.lostItemName}</span>
+                      <ArrowRight size={16} color="var(--primary)" />
+                      <span><strong>Found #{p.foundItemId}:</strong> {p.foundItemName}</span>
+                      <span className="badge badge-found">
+                        Score: {p.confidencePercent || (Math.round(p.similarityScore * 100) + '%')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Concept 3: Bipartite Matching */}
       {activeConcept === 'bipartite' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -398,6 +537,128 @@ export const DAAInspector: React.FC = () => {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Concept: Greedy Maximum-Weight Matching */}
+      {activeConcept === 'greedy' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff' }}>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 8 }}>
+              Greedy Method: Maximum-Weight Lost–Found Matching
+            </h3>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 16 }}>
+              Heuristic algorithm that evaluates all possible Lost–Found candidate pairs, sorts them in descending order of similarity score via MergeSort, and greedily locks the highest-scoring non-conflicting pair first until no valid candidate pairs remain.
+            </p>
+
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <label style={{ fontSize: '0.84rem', fontWeight: 600 }}>Score Threshold:</label>
+                <input
+                  type="number"
+                  min="0.1"
+                  max="0.9"
+                  step="0.05"
+                  value={greedyThreshold}
+                  onChange={(e) => setGreedyThreshold(Number(e.target.value))}
+                  className="form-input"
+                  style={{ width: 100 }}
+                />
+              </div>
+
+              <button
+                onClick={runGreedyMatching}
+                disabled={greedyLoading}
+                className="btn-primary"
+              >
+                <RefreshCw size={14} /> Compute Greedy Matching
+              </button>
+            </div>
+          </div>
+
+          {greedyResult && (
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Active Lost Items</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>
+                    {greedyResult.activeLostItemsCount ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Active Found Items</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>
+                    {greedyResult.activeFoundItemsCount ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Candidate Pairs (≥ Threshold)</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>
+                    {greedyResult.candidatePairsAboveThreshold ?? 0}
+                  </strong>
+                </div>
+
+                <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Greedy Pairs Locked</span>
+                  <strong style={{ fontSize: '1.4rem', color: '#059669' }}>
+                    {greedyResult.greedyPairsSelected ?? greedyResult.matchedPairs?.length ?? 0}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Theoretical Analysis Card */}
+              <div style={{
+                padding: '14px 16px',
+                backgroundColor: 'rgba(2, 132, 199, 0.05)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid rgba(2, 132, 199, 0.2)',
+                marginBottom: 20,
+                fontSize: '0.84rem'
+              }}>
+                <div style={{ fontWeight: 700, color: 'var(--primary)', marginBottom: 4 }}>
+                  Greedy Algorithm Specification &amp; Complexity:
+                </div>
+                <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  • <strong>Greedy Choice Property:</strong> {greedyResult.theoreticalAnalysis?.greedyChoice || 'Pick highest scoring pair first.'}<br />
+                  • <strong>Time Complexity:</strong> {greedyResult.theoreticalAnalysis?.timeComplexity || 'O(L * F + E log E)'}<br />
+                  • <strong>Space Complexity:</strong> {greedyResult.theoreticalAnalysis?.spaceComplexity || 'O(E + L + F)'}
+                </div>
+              </div>
+
+              <h4 style={{ fontSize: '0.96rem', fontWeight: 700, marginBottom: 12 }}>Greedy 1-to-1 Disjoint Matches:</h4>
+              {(!greedyResult.matchedPairs || greedyResult.matchedPairs.length === 0) ? (
+                <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                  No candidate pairs above the score threshold ({greedyThreshold}).
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {greedyResult.matchedPairs.map((p, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        padding: '12px 16px',
+                        backgroundColor: 'var(--bg-surface)',
+                        borderRadius: 'var(--radius-md)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        fontSize: '0.86rem'
+                      }}
+                    >
+                      <span><strong>Lost #{p.lostItemId}:</strong> {p.lostItemName}</span>
+                      <ArrowRight size={16} color="var(--primary)" />
+                      <span><strong>Found #{p.foundItemId}:</strong> {p.foundItemName}</span>
+                      <span className="badge badge-found">
+                        Score: {p.confidencePercent || (Math.round(p.similarityScore * 100) + '%')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

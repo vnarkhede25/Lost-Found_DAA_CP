@@ -157,6 +157,8 @@ public class LostFoundService {
         if (item.getPhotoUrl() != null) existing.setPhotoUrl(item.getPhotoUrl());
         if (item.getContactPhone() != null) existing.setContactPhone(item.getContactPhone());
         if (item.getReward() != null) existing.setReward(item.getReward());
+        if (item.getVerificationMode() != null) existing.setVerificationMode(item.getVerificationMode());
+        if (item.getPrivateVerificationDetails() != null) existing.setPrivateVerificationDetails(item.getPrivateVerificationDetails());
 
         storage.recordAudit(actorEmail, "REPORT_UPDATED", "ITEM", item.getId(),
                 "Updated details for Item #" + item.getId());

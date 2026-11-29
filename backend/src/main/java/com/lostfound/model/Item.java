@@ -18,6 +18,10 @@ public class Item {
     private String reward;
     private double priorityScore;
 
+    // Ownership Verification Configuration
+    private String verificationMode; // "SECRET_CHALLENGE" or "PHYSICAL_INSPECTION"
+    private String privateVerificationDetails; // Secret details kept private from public listings
+
     public Item() {
         this.status = "OPEN";
     }
@@ -92,4 +96,10 @@ public class Item {
 
     public String getFlagReason() { return flagReason; }
     public void setFlagReason(String flagReason) { this.flagReason = flagReason; }
+
+    public String getVerificationMode() { return verificationMode; }
+    public void setVerificationMode(String verificationMode) { this.verificationMode = verificationMode; }
+
+    public String getPrivateVerificationDetails() { return privateVerificationDetails; }
+    public void setPrivateVerificationDetails(String privateVerificationDetails) { this.privateVerificationDetails = privateVerificationDetails; }
 }

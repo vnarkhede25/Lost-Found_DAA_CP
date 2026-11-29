@@ -373,6 +373,16 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
                   }`}>
                     {item.status === 'CLAIM_PENDING' ? 'CLAIM PENDING' : item.status}
                   </span>
+                  {item.type === 'FOUND' && (
+                    <span className="badge" style={{
+                      backgroundColor: item.verificationMode === 'PHYSICAL_INSPECTION' ? 'rgba(5, 150, 105, 0.9)' : 'rgba(79, 70, 229, 0.9)',
+                      color: '#ffffff',
+                      fontSize: '0.68rem',
+                      fontWeight: 700
+                    }}>
+                      {item.verificationMode === 'PHYSICAL_INSPECTION' ? '🤝 Physical Check' : '🔒 Secret Check'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -492,10 +502,21 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
                   style={{ width: 64, height: 64, borderRadius: 'var(--radius-md)', objectFit: 'cover' }}
                 />
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                     <span className={`badge ${item.type === 'LOST' ? 'badge-lost' : 'badge-found'}`}>
                       {item.type}
                     </span>
+                    {item.type === 'FOUND' && (
+                      <span className="badge" style={{
+                        backgroundColor: item.verificationMode === 'PHYSICAL_INSPECTION' ? 'rgba(5, 150, 105, 0.1)' : 'rgba(79, 70, 229, 0.1)',
+                        color: item.verificationMode === 'PHYSICAL_INSPECTION' ? '#059669' : '#4f46e5',
+                        border: item.verificationMode === 'PHYSICAL_INSPECTION' ? '1px solid rgba(5, 150, 105, 0.3)' : '1px solid rgba(79, 70, 229, 0.3)',
+                        fontSize: '0.7rem',
+                        fontWeight: 700
+                      }}>
+                        {item.verificationMode === 'PHYSICAL_INSPECTION' ? '🤝 Physical Check' : '🔒 Secret Check'}
+                      </span>
+                    )}
                     <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                       {item.category}
                     </span>

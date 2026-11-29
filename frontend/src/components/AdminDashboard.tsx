@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, CheckCircle2, XCircle, PackageCheck, FileText,
-  AlertCircle, History, Clock, User, Phone, MapPin, ChevronRight
+  AlertCircle, History, Clock, User, Phone, MapPin, ChevronRight,
+  Sparkles, Lock, UserCheck
 } from 'lucide-react';
 import type { Claim, AuditLog, AdminOverview } from '../types';
 import { apiClient } from '../api/client';
@@ -49,6 +50,131 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
   useEffect(() => {
     fetchAdminData();
   }, []);
+
+  const renderAdminProofDetails = (proofText?: string) => {
+    if (!proofText) return <span style={{ color: 'var(--text-muted)' }}>No verification proof submitted.</span>;
+
+    if (proofText.includes('• ') || proofText.startsWith('[')) {
+      const lines = proofText.split('\n');
+      const header = lines[0]?.startsWith('[') ? lines[0].replace(/[\[\]]/g, '') : null;
+      const bulletItems = lines.filter(l => l.startsWith('• '));
+
+      return (
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {header && (
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--primary)', letterSpacing: '0.04em' }}>
+              {header}
+            </div>
+          )}
+          {bulletItems.map((line, idx) => {
+            const colonPos = line.indexOf(':');
+            if (colonPos > -1) {
+              const question = line.substring(2, colonPos).trim();
+              const answer = line.substring(colonPos + 1).trim();
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    padding: '6px 10px',
+                    backgroundColor: '#ffffff',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: '0.82rem'
+                  }}
+                >
+                  <strong style={{ color: 'var(--text-primary)' }}>{question}:</strong>{' '}
+                  <span style={{ color: 'var(--text-secondary)' }}>{answer}</span>
+                </div>
+              );
+            }
+            return <div key={idx} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{line}</div>;
+          })}
+        </div>
+      );
+    }
+
+    return <span style={{ color: 'var(--text-secondary)' }}>{proofText}</span>;
+  };
+
+  const renderAdminVerificationBadge = (claim: Claim) => {
+    const isPhysical = claim.autoVerificationResult === 'PHYSICAL_VERIFICATION_REQUIRED' || 
+                       claim.item?.verificationMode === 'PHYSICAL_INSPECTION';
+
+    if (isPhysical) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(5, 150, 105, 0.1)',
+          color: '#059669',
+          border: '1px solid rgba(5, 150, 105, 0.3)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <UserCheck size={12} /> Physical In-Person Handover
+        </span>
+      );
+    }
+
+    const score = claim.verificationScore ?? 0;
+    if (claim.autoVerificationResult === 'HIGH_CONFIDENCE' || score >= 70) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(22, 163, 74, 0.12)',
+          color: '#15803d',
+          border: '1px solid rgba(22, 163, 74, 0.3)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <Sparkles size={12} /> {score}% Match • High Confidence
+        </span>
+      );
+    }
+
+    if (claim.autoVerificationResult === 'MODERATE_MATCH' || score >= 35) {
+      return (
+        <span style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '3px 8px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'rgba(234, 179, 8, 0.12)',
+          color: '#b45309',
+          border: '1px solid rgba(234, 179, 8, 0.35)',
+          fontSize: '0.76rem',
+          fontWeight: 700
+        }}>
+          <Sparkles size={12} /> {score}% Match • Moderate
+        </span>
+      );
+    }
+
+    return (
+      <span style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        padding: '3px 8px',
+        borderRadius: 'var(--radius-full)',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        color: '#dc2626',
+        border: '1px solid rgba(239, 68, 68, 0.3)',
+        fontSize: '0.76rem',
+        fontWeight: 700
+      }}>
+        <AlertCircle size={12} /> {score}% Match • Low Match
+      </span>
+    );
+  };
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,12 +311,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
                   <div>
-                    <span className="badge badge-pending">Pending Review</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="badge badge-pending">Pending Review</span>
+                      {renderAdminVerificationBadge(claim)}
+                    </div>
                     <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: 8, marginBottom: 2 }}>
-                      Claim #{claim.id} on Item #{claim.itemId}
+                      Claim #{claim.id} on Item #{claim.itemId} ({claim.item?.name || 'Item'})
                     </h3>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                      Claimant: <strong>{claim.claimantName}</strong> ({claim.claimantEmail}) • {claim.claimantPhone}
+                      Claimant: <strong>{claim.claimantName}</strong> ({claim.claimantEmail}) {claim.contactPhone ? `• ${claim.contactPhone}` : ''}
                     </div>
                   </div>
 
@@ -198,7 +327,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
                     onClick={() => {
                       setReviewingClaim(claim);
                       setReviewDecision('APPROVED');
-                      setAdminNotes('Secret proof verified against physical found item.');
+                      setAdminNotes(
+                        claim.autoVerificationResult === 'HIGH_CONFIDENCE'
+                          ? `Approved based on high-confidence secret challenge match (${claim.verificationScore}%).`
+                          : 'Ownership proof verified against item record.'
+                      );
                     }}
                     className="btn-primary"
                     style={{ fontSize: '0.85rem' }}
@@ -207,16 +340,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
                   </button>
                 </div>
 
+                {/* Submitted Proof */}
                 <div style={{
                   padding: '12px 16px',
                   backgroundColor: 'var(--bg-surface)',
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border-subtle)',
-                  fontSize: '0.86rem'
+                  fontSize: '0.86rem',
+                  marginBottom: 10
                 }}>
-                  <strong style={{ display: 'block', color: 'var(--text-primary)', marginBottom: 2 }}>Submitted Secret Proof:</strong>
-                  <span style={{ color: 'var(--text-secondary)' }}>{claim.secretProof}</span>
+                  <strong style={{ display: 'block', color: 'var(--text-primary)', marginBottom: 2 }}>Submitted Ownership Proof:</strong>
+                  {renderAdminProofDetails(claim.descriptionProof || (claim as any).secretProof)}
+                  {claim.verificationDetails && (
+                    <div style={{
+                      marginTop: 8,
+                      padding: '6px 10px',
+                      backgroundColor: 'rgba(2, 132, 199, 0.06)',
+                      borderRadius: 'var(--radius-sm)',
+                      fontSize: '0.78rem',
+                      color: '#0369a1',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6
+                    }}>
+                      <Sparkles size={13} /> <strong>DAA Verification Match:</strong> {claim.verificationDetails}
+                    </div>
+                  )}
                 </div>
+
+                {/* Founder's Secret Reference if exists */}
+                {claim.item?.privateVerificationDetails && (
+                  <div style={{
+                    padding: '8px 12px',
+                    backgroundColor: 'rgba(79, 70, 229, 0.04)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px dashed rgba(79, 70, 229, 0.3)',
+                    fontSize: '0.8rem',
+                    color: '#4338ca'
+                  }}>
+                    <strong>🔒 Founder's Stored Secret Reference:</strong> "{claim.item.privateVerificationDetails}"
+                  </div>
+                )}
               </div>
             ))
           )}

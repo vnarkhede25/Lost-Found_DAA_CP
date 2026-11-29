@@ -15,6 +15,8 @@ export interface Item {
   contactPhone?: string;
   reward?: string;
   priorityScore?: number;
+  verificationMode?: 'SECRET_CHALLENGE' | 'PHYSICAL_INSPECTION';
+  privateVerificationDetails?: string;
 }
 
 export interface Match {
@@ -50,6 +52,9 @@ export interface Claim {
   finderShareEmail?: boolean;
   claimantSharePhone?: boolean;
   claimantShareEmail?: boolean;
+  verificationScore?: number;
+  autoVerificationResult?: 'HIGH_CONFIDENCE' | 'MODERATE_MATCH' | 'LOW_MATCH' | 'PHYSICAL_VERIFICATION_REQUIRED';
+  verificationDetails?: string;
   item?: Item;
   matchedItem?: Item;
 }
@@ -177,6 +182,26 @@ export interface DAALcsResult {
   theoreticalAnalysis: Record<string, string>;
 }
 
+export interface DAAGreedyResult {
+  syllabusUnit: string;
+  concept: string;
+  strategy: string;
+  threshold: number;
+  activeLostItemsCount: number;
+  activeFoundItemsCount: number;
+  candidatePairsAboveThreshold: number;
+  greedyPairsSelected: number;
+  matchedPairs: Array<{
+    lostItemId: number;
+    lostItemName: string;
+    foundItemId: number;
+    foundItemName: string;
+    similarityScore: number;
+    confidencePercent: string;
+  }>;
+  theoreticalAnalysis: Record<string, string>;
+}
+
 export interface DAABipartiteResult {
   syllabusUnit: string;
   concept: string;
@@ -184,6 +209,26 @@ export interface DAABipartiteResult {
   activeFoundItemsCount: number;
   candidateEdgesAboveThreshold: number;
   maxPairsCardinality: number;
+  matchedPairs: Array<{
+    lostItemId: number;
+    lostItemName: string;
+    foundItemId: number;
+    foundItemName: string;
+    similarityScore: number;
+    confidencePercent: string;
+  }>;
+  theoreticalAnalysis: Record<string, string>;
+}
+
+export interface DAAGreedyResult {
+  syllabusUnit: string;
+  concept: string;
+  strategy: string;
+  threshold: number;
+  activeLostItemsCount: number;
+  activeFoundItemsCount: number;
+  candidatePairsAboveThreshold: number;
+  greedyPairsSelected: number;
   matchedPairs: Array<{
     lostItemId: number;
     lostItemName: string;

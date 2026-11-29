@@ -25,6 +25,11 @@ public class Claim {
     private boolean claimantSharePhone = false;
     private boolean claimantShareEmail = false;
 
+    // Automated Ownership Verification (DAA LCS & Token Matching)
+    private int verificationScore = 0; // 0 to 100 confidence %
+    private String autoVerificationResult; // "HIGH_CONFIDENCE", "MODERATE_MATCH", "LOW_MATCH", "PHYSICAL_VERIFICATION_REQUIRED"
+    private String verificationDetails; // Explanatory breakdown of algorithm matching
+
     // Attached item snapshots for UI convenience
     private Item item;
     private Item matchedItem;
@@ -115,4 +120,13 @@ public class Claim {
 
     public boolean isClaimantShareEmail() { return claimantShareEmail; }
     public void setClaimantShareEmail(boolean claimantShareEmail) { this.claimantShareEmail = claimantShareEmail; }
+
+    public int getVerificationScore() { return verificationScore; }
+    public void setVerificationScore(int verificationScore) { this.verificationScore = verificationScore; }
+
+    public String getAutoVerificationResult() { return autoVerificationResult; }
+    public void setAutoVerificationResult(String autoVerificationResult) { this.autoVerificationResult = autoVerificationResult; }
+
+    public String getVerificationDetails() { return verificationDetails; }
+    public void setVerificationDetails(String verificationDetails) { this.verificationDetails = verificationDetails; }
 }

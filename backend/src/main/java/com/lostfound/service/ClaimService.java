@@ -1,5 +1,6 @@
 package com.lostfound.service;
 
+import com.lostfound.daa.LcsDynamicProgramming;
 import com.lostfound.model.Claim;
 import com.lostfound.model.Item;
 import com.lostfound.model.Notification;
@@ -70,22 +71,39 @@ public class ClaimService {
             }
         }
 
+        // Run automated ownership verification using DAA dynamic programming (LCS & Token Matching)
+        computeOwnershipVerification(claim, item);
+
         storage.addClaim(claim);
 
         // Update item status to indicate pending ownership verification
         item.setStatus("CLAIM_PENDING");
         storage.recordAudit(claim.getClaimantEmail(), "CLAIM_SUBMITTED", "CLAIM", claimId,
-                "Submitted claim with proof details for Item #" + item.getId() + " (" + item.getName() + ")");
+                "Submitted claim with proof details for Item #" + item.getId() + " (" + item.getName() + ")" +
+                " - Auto Verification: " + claim.getAutoVerificationResult() + " (" + claim.getVerificationScore() + "%)");
 
         // Notify the person who reported the found item
         if (item.getReporterEmail() != null && !item.getReporterEmail().equalsIgnoreCase(claim.getClaimantEmail())) {
             String claimantDisplayName = claim.getClaimantName() != null && !claim.getClaimantName().isEmpty() 
                     ? claim.getClaimantName() : claim.getClaimantEmail().split("@")[0];
+            
+            String scoreNote = "";
+            if ("HIGH_CONFIDENCE".equalsIgnoreCase(claim.getAutoVerificationResult())) {
+                scoreNote = " [✨ High Match: " + claim.getVerificationScore() + "%]";
+            } else if ("MODERATE_MATCH".equalsIgnoreCase(claim.getAutoVerificationResult())) {
+                scoreNote = " [⚡ Match: " + claim.getVerificationScore() + "%]";
+            } else if ("PHYSICAL_VERIFICATION_REQUIRED".equalsIgnoreCase(claim.getAutoVerificationResult())) {
+                scoreNote = " [🤝 Physical Check]";
+            }
+
             Notification notif = new Notification(
                     storage.getNextNotificationId(),
                     item.getReporterEmail(),
-                    "Claim Verification: Is this claim correct?",
-                    claimantDisplayName + " submitted an ownership claim with proof for your found item '" + item.getName() + "'. Please check the proof and confirm if it is correct.",
+                    "Claim Verification" + scoreNote + ": Verify ownership",
+                    claimantDisplayName + " submitted an ownership claim for your found item '" + item.getName() + "'." +
+                    ("HIGH_CONFIDENCE".equalsIgnoreCase(claim.getAutoVerificationResult()) 
+                        ? " The answers strongly match your secret verification details (" + claim.getVerificationScore() + "% confidence)." 
+                        : " Please review the submitted answers to confirm ownership."),
                     "CLAIM_REQUESTED",
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
             );
@@ -101,6 +119,90 @@ public class ClaimService {
         }
 
         return claim;
+    }
+
+    private void computeOwnershipVerification(Claim claim, Item item) {
+        String mode = item.getVerificationMode();
+        String secretDetails = item.getPrivateVerificationDetails();
+        String proof = claim.getDescriptionProof();
+
+        if ("PHYSICAL_INSPECTION".equalsIgnoreCase(mode)) {
+            claim.setVerificationScore(0);
+            claim.setAutoVerificationResult("PHYSICAL_VERIFICATION_REQUIRED");
+            claim.setVerificationDetails("Physical Handover Item: Claimant answered location & identifying questions; requires in-person physical inspection at security office or handover.");
+            return;
+        }
+
+        if (secretDetails != null && !secretDetails.trim().isEmpty() && proof != null && !proof.trim().isEmpty()) {
+            double lcsRatio = LcsDynamicProgramming.computeTokenLcsSimilarity(secretDetails, proof);
+            List<String> secretTokens = LcsDynamicProgramming.tokenize(secretDetails);
+            List<String> proofTokens = LcsDynamicProgramming.tokenize(proof);
+            Set<String> proofTokenSet = new HashSet<>(proofTokens);
+
+            int matchedCount = 0;
+            for (String st : secretTokens) {
+                if (proofTokenSet.contains(st)) {
+                    matchedCount++;
+                }
+            }
+            double tokenRecall = secretTokens.isEmpty() ? 0.0 : ((double) matchedCount / (double) secretTokens.size());
+            // Weighted confidence: high token recall indicates key secret answers were matched
+            double combinedRatio = Math.max(lcsRatio, (tokenRecall * 0.75) + (lcsRatio * 0.25));
+            int score = (int) Math.min(99, Math.max(5, Math.round(combinedRatio * 100)));
+            claim.setVerificationScore(score);
+
+            if (score >= 65 || tokenRecall >= 0.6) {
+                if (score < 75) score = 75;
+                claim.setVerificationScore(score);
+                claim.setAutoVerificationResult("HIGH_CONFIDENCE");
+                claim.setVerificationDetails("High Confidence (" + score + "% Match): Strong keyword correlation with founder's private secret challenge answers.");
+            } else if (score >= 30 || tokenRecall >= 0.3) {
+                claim.setAutoVerificationResult("MODERATE_MATCH");
+                claim.setVerificationDetails("Moderate Match (" + score + "% Match): Partial correlation with secret challenge answers. Founder review advised.");
+            } else {
+                claim.setAutoVerificationResult("LOW_MATCH");
+                claim.setVerificationDetails("Low Match (" + score + "% Match): Answers do not match founder's secret verification details.");
+            }
+            return;
+        }
+
+        // Fallback: compare with item description & name or linked report
+        if (proof != null && !proof.trim().isEmpty() && item.getDescription() != null && !item.getDescription().trim().isEmpty()) {
+            double sim = LcsDynamicProgramming.computeTokenLcsSimilarity(item.getDescription(), proof);
+            int score = (int) Math.min(90, Math.max(10, Math.round(sim * 100)));
+            claim.setVerificationScore(score);
+            if (score >= 50) {
+                claim.setAutoVerificationResult("MODERATE_MATCH");
+                claim.setVerificationDetails("Algorithmic Match (" + score + "%): Correlated with reported item details.");
+            } else {
+                claim.setAutoVerificationResult("PHYSICAL_VERIFICATION_REQUIRED");
+                claim.setVerificationDetails("In-person physical verification recommended at handover.");
+            }
+        } else {
+            claim.setVerificationScore(0);
+            claim.setAutoVerificationResult("PHYSICAL_VERIFICATION_REQUIRED");
+            claim.setVerificationDetails("In-person physical verification recommended at handover.");
+        }
+
+        // Cross-verify with claimant's linked prior lost report if available (Point 6)
+        Item matchedLost = claim.getMatchedItem();
+        if (matchedLost != null) {
+            String lostSecrets = matchedLost.getPrivateVerificationDetails();
+            if (lostSecrets != null && !lostSecrets.trim().isEmpty()) {
+                String targetToCompare = (secretDetails != null && !secretDetails.trim().isEmpty()) 
+                        ? secretDetails : item.getDescription();
+                if (targetToCompare != null && !targetToCompare.trim().isEmpty()) {
+                    double lostMatchSim = LcsDynamicProgramming.computeTokenLcsSimilarity(lostSecrets, targetToCompare);
+                    int lostScore = (int) Math.round(lostMatchSim * 100);
+                    if (lostScore > claim.getVerificationScore()) {
+                        int finalScore = Math.min(98, Math.max(lostScore, 75));
+                        claim.setVerificationScore(finalScore);
+                        claim.setAutoVerificationResult("HIGH_CONFIDENCE");
+                        claim.setVerificationDetails("High Confidence (" + finalScore + "% Match): Prior lost report private details directly correlate with found item records.");
+                    }
+                }
+            }
+        }
     }
 
     public List<Claim> getUserClaims(String email) {

@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import type { Item } from '../types';
-import { X, Upload, AlertCircle, Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { X, Upload, AlertCircle, Camera, Image as ImageIcon, Trash2, ShieldCheck, Lock, CheckCircle2, UserCheck } from 'lucide-react';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -54,6 +54,55 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [reward, setReward] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  // Ownership verification options
+  const [verificationMode, setVerificationMode] = useState<'SECRET_CHALLENGE' | 'PHYSICAL_INSPECTION'>('SECRET_CHALLENGE');
+  const [secretDetail1, setSecretDetail1] = useState('');
+  const [secretDetail2, setSecretDetail2] = useState('');
+  const [lostPrivateDetails, setLostPrivateDetails] = useState('');
+
+  // Dynamic placeholders and labels based on chosen category
+  const secretPlaceholders = useMemo(() => {
+    const cat = categoryChoice.toLowerCase();
+    if (cat.includes('elect')) {
+      return {
+        label1: 'Lockscreen Wallpaper or Screen Condition',
+        ph1: 'e.g. Sunset on mountains photo, small hairline scratch on screen protector',
+        label2: 'Case, Stickers, or Serial / Model Detail',
+        ph2: 'e.g. Matte blue Spigen case with cat sticker, 128GB purple model'
+      };
+    }
+    if (cat.includes('key')) {
+      return {
+        label1: 'Exact Number of Keys & Types',
+        ph1: 'e.g. 3 silver door keys + 1 black plastic electronic door fob',
+        label2: 'Keychain / Lanyard Description',
+        ph2: 'e.g. Red Nike lanyard with small silver bottle opener'
+      };
+    }
+    if (cat.includes('wallet') || cat.includes('bag')) {
+      return {
+        label1: 'Specific Cards or ID Names Inside',
+        ph1: 'e.g. Chase Freedom debit card, Metro transit pass, student ID',
+        label2: 'Inner Compartment Contents / Secret Features',
+        ph2: 'e.g. Folded $20 bill in hidden slot, silver zipper pull'
+      };
+    }
+    if (cat.includes('id') || cat.includes('document')) {
+      return {
+        label1: 'Full Name on Document / Card',
+        ph1: 'e.g. Full cardholder name as printed on card',
+        label2: 'Roll / Department / Lanyard Sleeve Details',
+        ph2: 'e.g. Major: CS, Roll ending in 249, blue university lanyard'
+      };
+    }
+    return {
+      label1: 'Secret Identifying Mark or Detail',
+      ph1: 'e.g. Small scratch on bottom rim, initials written on inner tag',
+      label2: 'Inside or Attached Accessory',
+      ph2: 'e.g. Attached blue carabiner, specific sticker inside cover'
+    };
+  }, [categoryChoice]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -111,6 +160,29 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       finalCategory = customCategory.trim();
     }
 
+    // Process Ownership Verification Mode and Private Details
+    let finalVerificationMode: 'SECRET_CHALLENGE' | 'PHYSICAL_INSPECTION' = verificationMode;
+    let finalPrivateDetails: string | undefined = undefined;
+
+    if (type === 'FOUND') {
+      if (verificationMode === 'SECRET_CHALLENGE') {
+        const parts = [secretDetail1.trim(), secretDetail2.trim()].filter(Boolean);
+        if (parts.length === 0) {
+          setFormError('Please provide at least 1 private challenge answer (e.g. wallpaper, keychain, card, or mark), or choose "Physical In-Person Verification".');
+          return;
+        }
+        finalPrivateDetails = parts.join(' | ');
+      } else {
+        finalVerificationMode = 'PHYSICAL_INSPECTION';
+      }
+    } else {
+      // LOST item
+      finalVerificationMode = 'SECRET_CHALLENGE';
+      if (lostPrivateDetails.trim()) {
+        finalPrivateDetails = lostPrivateDetails.trim();
+      }
+    }
+
     setFormError('');
     setIsSubmitting(true);
 
@@ -129,7 +201,9 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         latitude: 50,
         longitude: 50,
         contactPhone: contactPhone.trim() || undefined,
-        reward: reward.trim() || undefined
+        reward: reward.trim() || undefined,
+        verificationMode: finalVerificationMode,
+        privateVerificationDetails: finalPrivateDetails
       });
       onClose();
     } catch (err: any) {
@@ -352,6 +426,160 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 onChange={(e) => setReward(e.target.value)}
                 placeholder="e.g. $25 Coffee Gift Card, Cash Reward..."
                 className="form-input"
+              />
+            </div>
+          )}
+
+          {/* Ownership Verification Protocol */}
+          {type === 'FOUND' ? (
+            <div style={{
+              marginBottom: 22,
+              padding: '16px',
+              borderRadius: '12px',
+              backgroundColor: 'rgba(2, 132, 199, 0.04)',
+              border: '1.5px solid rgba(2, 132, 199, 0.2)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <ShieldCheck size={20} color="#0284c7" />
+                <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Founder Verification Mode *
+                </h4>
+              </div>
+              <p style={{ margin: '0 0 14px 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                How should the rightful owner verify that this item belongs to them?
+              </p>
+
+              {/* 2 Options Selection */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+                {/* Option A: Secret Challenge */}
+                <div
+                  onClick={() => setVerificationMode('SECRET_CHALLENGE')}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: verificationMode === 'SECRET_CHALLENGE' ? '2px solid #0284c7' : '1px solid var(--border-medium)',
+                    backgroundColor: verificationMode === 'SECRET_CHALLENGE' ? '#ffffff' : 'rgba(255,255,255,0.6)',
+                    cursor: 'pointer',
+                    boxShadow: verificationMode === 'SECRET_CHALLENGE' ? '0 3px 10px rgba(2, 132, 199, 0.12)' : 'none',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.9rem', color: verificationMode === 'SECRET_CHALLENGE' ? '#0284c7' : 'var(--text-primary)' }}>
+                      <Lock size={15} /> Secret Challenge Check
+                    </div>
+                    {verificationMode === 'SECRET_CHALLENGE' && <CheckCircle2 size={16} color="#0284c7" />}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                    Recommended for phones, keys, wallets, laptops, bags, IDs. Claimant answers private secret questions.
+                  </div>
+                </div>
+
+                {/* Option B: Physical Handover Inspection */}
+                <div
+                  onClick={() => setVerificationMode('PHYSICAL_INSPECTION')}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: verificationMode === 'PHYSICAL_INSPECTION' ? '2px solid #059669' : '1px solid var(--border-medium)',
+                    backgroundColor: verificationMode === 'PHYSICAL_INSPECTION' ? '#ffffff' : 'rgba(255,255,255,0.6)',
+                    cursor: 'pointer',
+                    boxShadow: verificationMode === 'PHYSICAL_INSPECTION' ? '0 3px 10px rgba(5, 150, 105, 0.12)' : 'none',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.9rem', color: verificationMode === 'PHYSICAL_INSPECTION' ? '#059669' : 'var(--text-primary)' }}>
+                      <UserCheck size={15} /> Physical In-Person Check
+                    </div>
+                    {verificationMode === 'PHYSICAL_INSPECTION' && <CheckCircle2 size={16} color="#059669" />}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                    Recommended for umbrellas, bottles, jackets, stationery. Verified in-person at security desk or handover.
+                  </div>
+                </div>
+              </div>
+
+              {/* If Secret Challenge: Input 1-2 Private Details */}
+              {verificationMode === 'SECRET_CHALLENGE' ? (
+                <div style={{
+                  padding: '14px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: '0.84rem', fontWeight: 700, color: '#0369a1' }}>
+                    <Lock size={14} /> Enter Private Challenge Details (Never Shown Publicly) *
+                  </div>
+                  <p style={{ margin: '0 0 12px 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Provide 1 or 2 specific details only the true owner would know. When someone submits a claim, our DAA algorithm matches their answers against these secrets.
+                  </p>
+
+                  <div style={{ marginBottom: 12 }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 4, color: 'var(--text-primary)' }}>
+                      Secret Detail 1: {secretPlaceholders.label1} *
+                    </label>
+                    <input
+                      type="text"
+                      value={secretDetail1}
+                      onChange={(e) => setSecretDetail1(e.target.value)}
+                      placeholder={secretPlaceholders.ph1}
+                      className="form-input"
+                      style={{ fontSize: '0.85rem' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: 4, color: 'var(--text-primary)' }}>
+                      Secret Detail 2: {secretPlaceholders.label2} (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={secretDetail2}
+                      onChange={(e) => setSecretDetail2(e.target.value)}
+                      placeholder={secretPlaceholders.ph2}
+                      className="form-input"
+                      style={{ fontSize: '0.85rem' }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                /* Physical Handover Note */
+                <div style={{
+                  padding: '12px 14px',
+                  backgroundColor: 'rgba(5, 150, 105, 0.08)',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(5, 150, 105, 0.25)',
+                  fontSize: '0.82rem',
+                  color: '#065f46',
+                  lineHeight: 1.4
+                }}>
+                  <strong>🤝 In-Person Physical Verification:</strong> No secret challenge questions required. The claimant will state where/when they lost the item, and ownership will be confirmed by inspecting the physical item directly at handover or the campus security desk.
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Lost Item: Optional Private Details */
+            <div style={{
+              marginBottom: 20,
+              padding: '14px 16px',
+              borderRadius: '12px',
+              backgroundColor: 'rgba(15, 23, 42, 0.03)',
+              border: '1px solid var(--border-subtle)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                <Lock size={15} color="#64748b" /> Private Ownership Details (Optional - Stored Confidentially)
+              </div>
+              <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                Provide 1–2 hidden details (e.g. "small hairline crack on bottom corner", "red thread inside pocket", "custom sticker behind cover") that will NOT be shown publicly on your listing, but will automatically verify matching found items.
+              </p>
+              <input
+                type="text"
+                value={lostPrivateDetails}
+                onChange={(e) => setLostPrivateDetails(e.target.value)}
+                placeholder="e.g. Tiny chip on back rim, handwritten initials 'VN' inside..."
+                className="form-input"
+                style={{ fontSize: '0.85rem' }}
               />
             </div>
           )}

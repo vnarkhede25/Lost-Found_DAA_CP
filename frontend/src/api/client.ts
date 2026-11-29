@@ -1,6 +1,6 @@
 import type {
   Item, Match, Claim, Notification, AuditLog, AdminOverview,
-  DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult
+  DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult, DAAGreedyResult
 } from '../types';
 
 const API_BASE = '/api';
@@ -440,6 +440,16 @@ export const apiClient = {
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch bipartite matching:', err);
+    }
+    return null;
+  },
+
+  async getDAAGreedyMatching(threshold: number = 0.40): Promise<DAAGreedyResult | null> {
+    try {
+      const res = await fetch(`${API_BASE}/daa/greedy-matching?threshold=${threshold}`);
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('Failed to fetch greedy matching:', err);
     }
     return null;
   },

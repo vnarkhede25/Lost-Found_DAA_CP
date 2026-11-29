@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Item } from '../types';
-import { X, MapPin, Calendar, Award, User, CheckCircle2, Shield, Sparkles, Trash2, Flag } from 'lucide-react';
+import { X, MapPin, Calendar, Award, User, CheckCircle2, Shield, Sparkles, Trash2, Flag, Lock, UserCheck } from 'lucide-react';
 
 interface ItemDetailModalProps {
   item: Item | null;
@@ -77,10 +77,43 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
         {/* Content Body */}
         <div style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--primary)', textTransform: 'uppercase', fontWeight: 700 }}>
               {item.category}
             </span>
+            {item.type === 'FOUND' && (
+              item.verificationMode === 'PHYSICAL_INSPECTION' ? (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '3px 8px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                  color: '#059669',
+                  border: '1px solid rgba(5, 150, 105, 0.25)',
+                  fontSize: '0.75rem',
+                  fontWeight: 700
+                }}>
+                  <UserCheck size={12} /> Physical Handover Check
+                </span>
+              ) : (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '3px 8px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                  color: '#4f46e5',
+                  border: '1px solid rgba(79, 70, 229, 0.25)',
+                  fontSize: '0.75rem',
+                  fontWeight: 700
+                }}>
+                  <Lock size={12} /> Secret Challenge Check
+                </span>
+              )
+            )}
           </div>
 
           <h2 style={{ fontSize: '1.45rem', fontWeight: 800, marginBottom: 10, lineHeight: 1.3, color: 'var(--text-primary)' }}>
@@ -90,6 +123,25 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.6, marginBottom: 20 }}>
             {item.description}
           </p>
+
+          {/* Owner/Admin Confidential Details Box */}
+          {(isOwner || isAdmin) && item.privateVerificationDetails && (
+            <div style={{
+              padding: '12px 16px',
+              backgroundColor: 'rgba(79, 70, 229, 0.05)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid rgba(79, 70, 229, 0.25)',
+              marginBottom: 20,
+              fontSize: '0.84rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#4f46e5', marginBottom: 2 }}>
+                <Lock size={14} /> Stored Private Verification Details (Confidential to You):
+              </div>
+              <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                "{item.privateVerificationDetails}"
+              </div>
+            </div>
+          )}
 
           {/* Details Grid */}
           <div style={{
