@@ -118,15 +118,22 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
                   }}>
                     <CheckCircle2 size={14} /> {scorePercent}% Similarity Match
                   </span>
-                  {m.matchReason ? (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                      {m.matchReason}
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      Automated Candidate Suggestion
-                    </span>
-                  )}
+                  {(() => {
+                    const cleanReason = (m.matchReason || '')
+                      .replace(/LCS Subsequence:\s*["'][^"']*["']\s*•?\s*/gi, '')
+                      .replace(/^•\s*/, '')
+                      .replace(/\s*•$/, '')
+                      .trim();
+                    return cleanReason ? (
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                        {cleanReason}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        Automated Candidate Suggestion
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 {m.foundItem && m.foundItem.status !== 'RETURNED' && (

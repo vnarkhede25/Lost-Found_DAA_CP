@@ -447,12 +447,12 @@ public class LostFoundService {
     private String generateMatchReason(Item lost, Item found, double score) {
         List<String> reasons = new ArrayList<>();
 
-        // LCS text signal
+        // Title match signal
         String lostTitle = lost.getName() != null ? lost.getName() : "";
         String foundTitle = found.getName() != null ? found.getName() : "";
         LcsDynamicProgramming.LcsResult titleLcs = LcsDynamicProgramming.computeLcs(lostTitle, foundTitle);
         if (titleLcs.getLcsLength() >= 4) {
-            reasons.add("LCS Subsequence: \"" + titleLcs.getReconstructedLcs() + "\"");
+            reasons.add("Matching item keywords");
         }
 
         if (lost.getCategory() != null && lost.getCategory().equalsIgnoreCase(found.getCategory())) {
