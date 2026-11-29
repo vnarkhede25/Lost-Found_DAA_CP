@@ -62,7 +62,7 @@ export const DAAInspector: React.FC = () => {
   const runLcsComparison = async () => {
     setLcsLoading(true);
     try {
-      const res = await apiClient.getDAALcs(lcsTextA, lcsTextB);
+      const res = await apiClient.getDAALcsCompare(lcsTextA, lcsTextB);
       setLcsResult(res);
     } finally {
       setLcsLoading(false);
@@ -182,11 +182,15 @@ export const DAAInspector: React.FC = () => {
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Semantic Similarity</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>{Math.round(lcsResult.similarityScore * 100)}%</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>
+                    {lcsResult.tokenLcsSimilarityRatio || lcsResult.characterSimilarityRatio || 'N/A'}
+                  </strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Optimized Space Bound</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>O(min(m, n))</strong>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Character Ratio</span>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>
+                    {lcsResult.characterSimilarityRatio || 'N/A'}
+                  </strong>
                 </div>
               </div>
 
@@ -200,7 +204,7 @@ export const DAAInspector: React.FC = () => {
                   fontSize: '0.88rem',
                   color: 'var(--primary)'
                 }}>
-                  "{lcsResult.lcsSequence}"
+                  "{lcsResult.reconstructedSubsequence || (lcsResult as any).lcsSequence || 'None'}"
                 </div>
               </div>
 
@@ -352,21 +356,27 @@ export const DAAInspector: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Maximum Cardinality Match</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>{bipartiteResult.maxMatchingSize} Pairs</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>
+                    {bipartiteResult.maxPairsCardinality ?? (bipartiteResult as any).maxMatchingSize ?? 0} Pairs
+                  </strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Lost Reports (U)</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>{bipartiteResult.lostItemsCount}</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>
+                    {bipartiteResult.activeLostItemsCount ?? (bipartiteResult as any).lostItemsCount ?? 0}
+                  </strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Found Items (V)</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>{bipartiteResult.foundItemsCount}</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>
+                    {bipartiteResult.activeFoundItemsCount ?? (bipartiteResult as any).foundItemsCount ?? 0}
+                  </strong>
                 </div>
               </div>
 
               <h4 style={{ fontSize: '0.96rem', fontWeight: 700, marginBottom: 12 }}>Matched 1-to-1 Disjoint Pairs:</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {bipartiteResult.assignedPairs.map((p, idx) => (
+                {(bipartiteResult.matchedPairs || (bipartiteResult as any).assignedPairs || []).map((p: any, idx: number) => (
                   <div
                     key={idx}
                     style={{
@@ -382,7 +392,9 @@ export const DAAInspector: React.FC = () => {
                     <span><strong>Lost:</strong> {p.lostItemName}</span>
                     <ArrowRight size={16} color="var(--primary)" />
                     <span><strong>Found:</strong> {p.foundItemName}</span>
-                    <span className="badge badge-found">Score: {Math.round(p.matchScore * 100)}%</span>
+                    <span className="badge badge-found">
+                      Score: {p.confidencePercent || (Math.round((p.similarityScore || p.matchScore || 0) * 100) + '%')}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -427,16 +439,22 @@ export const DAAInspector: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 20 }}>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Linear Search O(n)</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>{searchResult.linearTimeMicros} µs</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--lost-color)' }}>
+                    {searchResult.linearSearch?.durationMicros ?? (searchResult as any).linearTimeMicros ?? 0} µs
+                  </strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Indexed Search O(1+k)</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>{searchResult.indexedTimeMicros} µs</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>
+                    {searchResult.indexedSearch?.durationMicros ?? (searchResult as any).indexedTimeMicros ?? 0} µs
+                  </strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Speedup Multiplier</span>
                   <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>
-                    {searchResult.speedupFactor.toFixed(1)}x faster
+                    {typeof searchResult.speedupFactor === 'number'
+                      ? `${(searchResult.speedupFactor as number).toFixed(1)}x faster`
+                      : `${searchResult.speedupFactor} faster`}
                   </strong>
                 </div>
               </div>

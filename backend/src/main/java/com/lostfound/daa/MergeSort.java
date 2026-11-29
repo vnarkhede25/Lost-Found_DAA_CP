@@ -1,37 +1,6 @@
 package com.lostfound.daa;
-
 import java.util.*;
 
-/**
- * Syllabus Reference: Unit-II Recursion and Divide and Conquer
- * Concept: Merge Sort Algorithm
- *
- * Divide and Conquer Strategy:
- *   1. Divide: Split the collection into two sublists of size floor(n/2) and ceil(n/2).
- *   2. Conquer: Recursively sort each sublist using Merge Sort.
- *   3. Combine: Merge the two sorted sublists into a single sorted list in linear time.
- *
- * Recurrence Relation:
- *   T(n) = 2 * T(n / 2) + Theta(n)   for n > 1
- *   T(1) = Theta(1)
- *
- * Master Theorem Application:
- *   a = 2, b = 2, f(n) = Theta(n)
- *   log_b(a) = log_2(2) = 1
- *   Since f(n) = Theta(n^{log_b(a)}), Case 2 of Master Theorem applies:
- *   T(n) = Theta(n^{log_2(2)} * log n) = Theta(n log n).
- *
- * Time Complexity:
- *   Best Case:    Omega(n log n)
- *   Average Case: Theta(n log n)
- *   Worst Case:   O(n log n)
- *
- * Auxiliary Space:
- *   Theta(n) for temporary merge buffers.
- *
- * Stability:
- *   Stable sort: preserves relative order of elements with equal keys.
- */
 public class MergeSort {
 
     public static class SortMetrics {
@@ -50,10 +19,6 @@ public class MergeSort {
         public int getElementsSorted() { return elementsSorted; }
     }
 
-    /**
-     * Pure Merge Sort on a list with custom comparator.
-     * Returns a new sorted list (does not mutate original in-place unless specified).
-     */
     public static <T> List<T> sort(List<T> list, Comparator<T> comparator) {
         if (list == null || list.size() <= 1) {
             return list == null ? new ArrayList<>() : new ArrayList<>(list);
@@ -63,9 +28,6 @@ public class MergeSort {
         return result;
     }
 
-    /**
-     * Merge sort with metric tracking (comparisons count and execution time).
-     */
     public static <T> List<T> sortWithMetrics(List<T> list, Comparator<T> comparator, long[] comparisonCounter) {
         if (list == null || list.size() <= 1) {
             return list == null ? new ArrayList<>() : new ArrayList<>(list);

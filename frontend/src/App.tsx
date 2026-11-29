@@ -28,6 +28,7 @@ export const App: React.FC = () => {
   const initialAuth = getStoredAuth();
   const [activeTab, setActiveTab] = useState<'directory' | 'matches' | 'activity' | 'admin'>('directory');
   const [items, setItems] = useState<Item[]>([]);
+  const [allItems, setAllItems] = useState<Item[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [currentUser, setCurrentUser] = useState<string>(initialAuth?.email || '');
   const [currentUserName, setCurrentUserName] = useState<string>(initialAuth?.name || '');
@@ -67,7 +68,7 @@ export const App: React.FC = () => {
 
   const refreshAllData = useCallback(async () => {
     try {
-      const [fetchedItems, fetchedMatches, claims] = await Promise.all([
+      const [fetchedItems, fetchedAllItems, fetchedMatches, claims] = await Promise.all([
         apiClient.getItems({
           q: searchQuery,
           category: selectedCategory,
@@ -75,10 +76,12 @@ export const App: React.FC = () => {
           status: selectedStatus,
           sortBy: sortBy
         }),
+        apiClient.getItems(),
         apiClient.getMatches(),
         apiClient.getAllClaims('PENDING')
       ]);
       setItems(fetchedItems);
+      setAllItems(fetchedAllItems);
       setMatches(fetchedMatches);
       setPendingClaimsCount(claims.length);
     } catch (err) {
@@ -198,6 +201,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.warn('Failed to store auth to localStorage:', err);
     }
+    refreshAllData();
   };
 
   const handleLogout = () => {
@@ -211,7 +215,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.warn('Failed to clear auth from localStorage:', err);
     }
-    if (activeTab === 'activity' || activeTab === 'admin') {
+    if (activeTab === 'admin') {
       setActiveTab('directory');
     }
   };
@@ -270,7 +274,7 @@ export const App: React.FC = () => {
     await fetchUserNotifications();
   };
 
-  const myLostReports = items.filter(
+  const myLostReports = allItems.filter(
     i => i.type === 'LOST' && i.reporterEmail && currentUser && i.reporterEmail.toLowerCase() === currentUser.toLowerCase()
   );
 
@@ -305,7 +309,9 @@ export const App: React.FC = () => {
               onSearchSubmit={(q) => setSearchQuery(q)}
               onSelectSuggestion={(s) => setSearchQuery(s)}
               onOpenReportModal={handleOpenReportModal}
-              totalItemsCount={items.length}
+              totalItemsCount={allItems.length}
+              existingItems={allItems}
+              onInspectItem={(item) => setInspectItem(item)}
             />
 
             <ItemExplorer
@@ -323,6 +329,8 @@ export const App: React.FC = () => {
                 setActiveTab('matches');
               }}
               onClaimItem={(item) => handleInitiateClaim(item)}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
             />
           </>
         )}
@@ -342,12 +350,13 @@ export const App: React.FC = () => {
           <div style={{ paddingTop: 28 }}>
             <StudentActivity
               currentUserEmail={currentUser}
-              items={items}
+              items={allItems}
               onRefreshData={refreshAllData}
               onEditItem={(item) => {
                 setInspectItem(item);
               }}
               onOpenNotifications={() => setNotificationDrawerOpen(true)}
+              isLoggedIn={isLoggedIn}
             />
           </div>
         )}

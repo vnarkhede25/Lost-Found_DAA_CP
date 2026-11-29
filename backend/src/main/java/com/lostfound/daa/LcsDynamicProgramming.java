@@ -1,19 +1,5 @@
 package com.lostfound.daa;
-
 import java.util.*;
-
-/**
- * Syllabus Reference: Unit-III Dynamic Programming
- * Concept: Longest Common Subsequence (LCS)
- *
- * Recurrence Relation:
- *   LCS(i, j) = 0                                       if i == 0 or j == 0
- *   LCS(i, j) = 1 + LCS(i - 1, j - 1)                   if X[i-1] == Y[j-1]
- *   LCS(i, j) = max(LCS(i - 1, j), LCS(i, j - 1))       if X[i-1] != Y[j-1]
- *
- * Time Complexity: O(m * n) where m = |X| and n = |Y|
- * Space Complexity: O(m * n) for 2D DP matrix; O(min(m, n)) for space-optimized length
- */
 public class LcsDynamicProgramming {
 
     public static class LcsResult {
@@ -42,9 +28,6 @@ public class LcsDynamicProgramming {
         public String getTextB() { return textB; }
     }
 
-    /**
-     * Compute full 2D Dynamic Programming table and reconstruct the actual common subsequence.
-     */
     public static LcsResult computeLcs(String a, String b) {
         String cleanA = normalize(a);
         String cleanB = normalize(b);
@@ -93,9 +76,6 @@ public class LcsDynamicProgramming {
         return new LcsResult(lcsLen, reconstructed, similarity, dp, cleanA, cleanB);
     }
 
-    /**
-     * Space-optimized LCS: Uses only 2 rows of size min(m, n), achieving O(min(m, n)) auxiliary space.
-     */
     public static int computeLcsLengthOptimizedSpace(String a, String b) {
         String s1 = normalize(a);
         String s2 = normalize(b);
@@ -128,11 +108,6 @@ public class LcsDynamicProgramming {
 
         return curr[n];
     }
-
-    /**
-     * Token-level LCS similarity on normalized words.
-     * Prevents character-level coincidences on completely distinct words.
-     */
     public static double computeTokenLcsSimilarity(String textA, String textB) {
         List<String> tokensA = tokenize(textA);
         List<String> tokensB = tokenize(textB);

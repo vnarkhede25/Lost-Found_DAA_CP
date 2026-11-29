@@ -13,6 +13,7 @@ interface StudentActivityProps {
   onRefreshData: () => void;
   onEditItem: (item: Item) => void;
   onOpenNotifications?: () => void;
+  isLoggedIn?: boolean;
 }
 
 export const StudentActivity: React.FC<StudentActivityProps> = ({
@@ -20,14 +21,19 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
   items,
   onRefreshData,
   onEditItem,
-  onOpenNotifications
+  onOpenNotifications,
+  isLoggedIn = true
 }) => {
-  const [activeTab, setActiveTab] = useState<'reports' | 'claims' | 'incoming'>('reports');
+  const [activeTab, setActiveTab] = useState<'reports' | 'claims' | 'incoming' | 'history'>('history');
   const [userClaims, setUserClaims] = useState<Claim[]>([]);
   const [allClaims, setAllClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+
+  // Public history filter
+  const [historyType, setHistoryType] = useState<'ALL' | 'LOST' | 'FOUND'>('ALL');
+  const [historyStatus, setHistoryStatus] = useState<'ALL' | 'OPEN' | 'RETURNED' | 'CLOSED'>('ALL');
 
   // Finder review state for incoming claims
   const [reviewingClaimId, setReviewingClaimId] = useState<number | null>(null);
@@ -75,6 +81,13 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
   );
 
   const incomingClaims = allClaims.filter(c => myFoundItemIds.has(c.itemId));
+
+  // Public history - all items for view-only access
+  const historyItems = items.filter(item => {
+    const typeMatch = historyType === 'ALL' || item.type === historyType;
+    const statusMatch = historyStatus === 'ALL' || item.status === historyStatus;
+    return typeMatch && statusMatch;
+  });
 
   const handleWithdraw = async (item: Item) => {
     if (!confirm(`Are you sure you want to withdraw the report for "${item.name}"? It will be marked as CLOSED.`)) {
@@ -205,10 +218,12 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div>
             <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 4 }}>
-              My Activity &amp; Peer Recovery
+              {isLoggedIn ? 'My Activity &amp; Peer Recovery' : 'Campus Recovery History'}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: 0 }}>
-              Track your reports, review claims filed on items you found, and coordinate safe returns.
+              {isLoggedIn
+                ? 'Track your reports, review claims filed on items you found, and coordinate safe returns.'
+                : 'Browse all reported items and their resolution status - view-only public access.'}
             </p>
           </div>
 
@@ -223,7 +238,7 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
             gap: 4
           }}>
             <button
-              onClick={() => setActiveTab('reports')}
+              onClick={() => setActiveTab('history')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -231,57 +246,81 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
                 padding: '8px 16px',
                 borderRadius: 'var(--radius-sm)',
                 border: 'none',
-                backgroundColor: activeTab === 'reports' ? '#ffffff' : 'transparent',
-                color: activeTab === 'reports' ? 'var(--primary)' : 'var(--text-secondary)',
-                fontWeight: activeTab === 'reports' ? 700 : 500,
+                backgroundColor: activeTab === 'history' ? '#ffffff' : 'transparent',
+                color: activeTab === 'history' ? 'var(--primary)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'history' ? 700 : 500,
                 fontSize: '0.86rem',
-                boxShadow: activeTab === 'reports' ? 'var(--shadow-xs)' : 'none',
+                boxShadow: activeTab === 'history' ? 'var(--shadow-xs)' : 'none',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
             >
-              <FileText size={16} /> My Reports ({myReports.length})
+              <Package size={16} /> All History ({items.length})
             </button>
-            <button
-              onClick={() => setActiveTab('claims')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-sm)',
-                border: 'none',
-                backgroundColor: activeTab === 'claims' ? '#ffffff' : 'transparent',
-                color: activeTab === 'claims' ? 'var(--primary)' : 'var(--text-secondary)',
-                fontWeight: activeTab === 'claims' ? 700 : 500,
-                fontSize: '0.86rem',
-                boxShadow: activeTab === 'claims' ? 'var(--shadow-xs)' : 'none',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Clock size={16} /> My Claims ({userClaims.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('incoming')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-sm)',
-                border: 'none',
-                backgroundColor: activeTab === 'incoming' ? '#ffffff' : 'transparent',
-                color: activeTab === 'incoming' ? 'var(--found-color)' : 'var(--text-secondary)',
-                fontWeight: activeTab === 'incoming' ? 700 : 500,
-                fontSize: '0.86rem',
-                boxShadow: activeTab === 'incoming' ? 'var(--shadow-xs)' : 'none',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Inbox size={16} /> Claims on My Found Items ({incomingClaims.length})
-            </button>
+            {isLoggedIn && (
+              <>
+                <button
+                  onClick={() => setActiveTab('reports')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 16px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: 'none',
+                    backgroundColor: activeTab === 'reports' ? '#ffffff' : 'transparent',
+                    color: activeTab === 'reports' ? 'var(--primary)' : 'var(--text-secondary)',
+                    fontWeight: activeTab === 'reports' ? 700 : 500,
+                    fontSize: '0.86rem',
+                    boxShadow: activeTab === 'reports' ? 'var(--shadow-xs)' : 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <FileText size={16} /> My Reports ({myReports.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab('claims')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 16px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: 'none',
+                    backgroundColor: activeTab === 'claims' ? '#ffffff' : 'transparent',
+                    color: activeTab === 'claims' ? 'var(--primary)' : 'var(--text-secondary)',
+                    fontWeight: activeTab === 'claims' ? 700 : 500,
+                    fontSize: '0.86rem',
+                    boxShadow: activeTab === 'claims' ? 'var(--shadow-xs)' : 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <Clock size={16} /> My Claims ({userClaims.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab('incoming')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 16px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: 'none',
+                    backgroundColor: activeTab === 'incoming' ? '#ffffff' : 'transparent',
+                    color: activeTab === 'incoming' ? 'var(--found-color)' : 'var(--text-secondary)',
+                    fontWeight: activeTab === 'incoming' ? 700 : 500,
+                    fontSize: '0.86rem',
+                    boxShadow: activeTab === 'incoming' ? 'var(--shadow-xs)' : 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <Inbox size={16} /> Claims on My Found Items ({incomingClaims.length})
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -322,6 +361,113 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
         }}>
           <AlertCircle size={18} />
           <span>{actionError}</span>
+        </div>
+      )}
+
+      {/* Public History Tab Content - View Only */}
+      {activeTab === 'history' && (
+        <div>
+          {/* Filter Controls */}
+          <div className="card" style={{ padding: '20px', marginBottom: 20, backgroundColor: '#ffffff' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Type:</span>
+                <select
+                  value={historyType}
+                  onChange={(e) => setHistoryType(e.target.value as 'ALL' | 'LOST' | 'FOUND')}
+                  className="form-input"
+                  style={{ padding: '6px 12px', fontSize: '0.85rem', fontWeight: 500 }}
+                >
+                  <option value="ALL">All Types</option>
+                  <option value="LOST">Lost Items</option>
+                  <option value="FOUND">Found Items</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Status:</span>
+                <select
+                  value={historyStatus}
+                  onChange={(e) => setHistoryStatus(e.target.value as 'ALL' | 'OPEN' | 'RETURNED' | 'CLOSED')}
+                  className="form-input"
+                  style={{ padding: '6px 12px', fontSize: '0.85rem', fontWeight: 500 }}
+                >
+                  <option value="ALL">All Statuses</option>
+                  <option value="OPEN">Open (Active)</option>
+                  <option value="RETURNED">Returned/Handed Over</option>
+                  <option value="CLOSED">Closed/Withdrawn</option>
+                </select>
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginLeft: 'auto' }}>
+                Showing <strong>{historyItems.length}</strong> items
+              </div>
+            </div>
+          </div>
+
+          {historyItems.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: '60px 20px', backgroundColor: '#ffffff' }}>
+              <Package size={40} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 6 }}>No Items Found</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: 0 }}>
+                No items match the current filter criteria.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {historyItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="card"
+                  style={{
+                    padding: '20px 24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 16,
+                    backgroundColor: '#ffffff'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 260 }}>
+                    <img
+                      src={item.photoUrl || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80'}
+                      alt={item.name}
+                      style={{ width: 68, height: 68, borderRadius: 'var(--radius-md)', objectFit: 'cover' }}
+                    />
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                        <span className={`badge ${item.type === 'LOST' ? 'badge-lost' : 'badge-found'}`}>
+                          {item.type}
+                        </span>
+                        <span className={`badge ${
+                          item.status === 'OPEN' ? 'badge-found' :
+                          item.status === 'CLAIM_PENDING' ? 'badge-pending' :
+                          item.status === 'RETURNED' ? 'badge-returned' : 'badge-lost'
+                        }`}>
+                          {item.status === 'CLAIM_PENDING' ? 'CLAIM PENDING' : item.status}
+                        </span>
+                      </div>
+                      <h4 style={{ fontSize: '1.08rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                        {item.name}
+                      </h4>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                        {item.location} • Reported on {item.date}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button
+                      onClick={() => onEditItem(item)}
+                      className="btn-secondary"
+                      style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+                    >
+                      <Edit3 size={14} /> View Details
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -18,6 +18,8 @@ interface ItemExplorerProps {
   onSelectItem: (item: Item) => void;
   onCheckMatches: (item: Item) => void;
   onClaimItem: (item: Item) => void;
+  searchQuery?: string;
+  onClearSearch?: () => void;
 }
 
 const CATEGORIES = [
@@ -42,7 +44,9 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
   setSortBy,
   onSelectItem,
   onCheckMatches,
-  onClaimItem
+  onClaimItem,
+  searchQuery = '',
+  onClearSearch
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -224,6 +228,39 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
         </div>
       </div>
 
+      {/* Active Search Notification Banner */}
+      {searchQuery && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+          padding: '12px 18px',
+          backgroundColor: 'rgba(79, 70, 229, 0.08)',
+          border: '1px solid rgba(79, 70, 229, 0.25)',
+          borderRadius: 'var(--radius-md)',
+          marginBottom: 16
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', color: 'var(--primary)' }}>
+            <Tag size={15} />
+            <span>Search Filter: <strong>"{searchQuery}"</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              ({items.length} matching {items.length === 1 ? 'result' : 'results'})
+            </span>
+          </div>
+          {onClearSearch && (
+            <button
+              onClick={onClearSearch}
+              className="btn-secondary"
+              style={{ padding: '5px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}
+            >
+              Clear Search
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Results Header Count */}
       <div style={{
         display: 'flex',
@@ -258,25 +295,31 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
             <AlertCircle size={28} />
           </div>
           <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: 8 }}>
-            {selectedCategory === 'ALL' && selectedType === 'ALL' && selectedStatus === 'ALL'
-              ? 'No Reported Items Yet'
-              : 'No Matching Items Found'}
+            {searchQuery
+              ? `No Items Found Matching "${searchQuery}"`
+              : (selectedCategory === 'ALL' && selectedType === 'ALL' && selectedStatus === 'ALL'
+                  ? 'No Reported Items Yet'
+                  : 'No Matching Items Found')}
           </h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: 440, margin: '0 auto 20px' }}>
-            {selectedCategory === 'ALL' && selectedType === 'ALL' && selectedStatus === 'ALL'
-              ? 'Only real items reported by verified campus users are displayed here. Start by reporting a lost or found item!'
-              : 'We couldn’t find any items matching your active search or filters. Try choosing a different category or clearing filters.'}
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: 460, margin: '0 auto 20px' }}>
+            {searchQuery
+              ? `We couldn't find any lost or found reports matching "${searchQuery}". Check your spelling or clear your search to browse all campus items.`
+              : (selectedCategory === 'ALL' && selectedType === 'ALL' && selectedStatus === 'ALL'
+                  ? 'Only real items reported by verified campus users are displayed here. Start by reporting a lost or found item!'
+                  : 'We couldn’t find any items matching your active search or filters. Try choosing a different category or clearing filters.')}
           </p>
-          {(selectedCategory !== 'ALL' || selectedType !== 'ALL' || selectedStatus !== 'ALL') && (
+          {(searchQuery || selectedCategory !== 'ALL' || selectedType !== 'ALL' || selectedStatus !== 'ALL') && (
             <button
               onClick={() => {
+                if (onClearSearch) onClearSearch();
                 setSelectedCategory('ALL');
                 setSelectedType('ALL');
                 setSelectedStatus('ALL');
               }}
-              className="btn-secondary"
+              className="btn-primary"
+              style={{ padding: '8px 18px', fontSize: '0.86rem' }}
             >
-              Clear All Filters
+              Clear Filters &amp; View All Items
             </button>
           )}
         </div>

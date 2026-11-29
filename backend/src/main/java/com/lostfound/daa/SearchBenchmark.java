@@ -1,28 +1,6 @@
 package com.lostfound.daa;
-
 import com.lostfound.model.Item;
-
 import java.util.*;
-
-/**
- * Syllabus Reference: Unit-I Basic Introduction and Time and Space Complexity Analysis
- * Concept: Searching and Asymptotic Complexity Analysis
- *
- * Comparisons:
- *   1. Naive Linear Search:
- *      Scans every item in the dataset sequentially checking title, description, and location.
- *      - Best Case:    Omega(1) - target item matches on the very first inspection.
- *      - Average Case: Theta(n) - on average inspects n / 2 items.
- *      - Worst Case:   O(n) - item is at the end or does not exist (inspects all n items).
- *      - Space:        Theta(1) auxiliary space.
- *
- *   2. Inverted Index / Hash Table Lookup:
- *      Token-based keyword index mapping words -> Set of Item IDs.
- *      - Best Case:    Omega(1) - instant hash table bucket lookup.
- *      - Average Case: Theta(1 + k) - where k is the number of matching items in the bucket.
- *      - Worst Case:   O(n) - hash collision or generic stop-word matching every item.
- *      - Space:        Theta(Total Keywords) auxiliary space.
- */
 public class SearchBenchmark {
 
     public static class BenchmarkResult {

@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinks = [
     { id: 'directory', label: 'Browse Listings', badge: null },
     { id: 'matches', label: 'Potential Matches', badge: matchesCount > 0 ? matchesCount : null },
-    { id: 'activity', label: 'My Reports & Claims', badge: null, authRequired: true },
+    { id: 'activity', label: 'History & Activity', badge: null },
     { id: 'admin', label: 'Admin Portal', badge: pendingClaimsCount > 0 ? pendingClaimsCount : null, adminOnly: true }
   ];
 
@@ -120,7 +120,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         }} className="desktop-nav">
           {navLinks.map((tab) => {
             if (tab.adminOnly && userRole !== 'ADMIN') return null;
-            if (tab.authRequired && !isLoggedIn) return null;
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -439,7 +438,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {navLinks.map((tab) => {
               if (tab.adminOnly && userRole !== 'ADMIN') return null;
-              if (tab.authRequired && !isLoggedIn) return null;
               const isActive = activeTab === tab.id;
               return (
                 <button

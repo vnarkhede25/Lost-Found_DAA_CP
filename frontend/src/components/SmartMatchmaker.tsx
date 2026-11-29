@@ -78,11 +78,14 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
 
       {/* Matches Grid */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {displayedMatches.map((m) => {
-          const scorePercent = Math.round(m.similarityScore * 100);
+        {displayedMatches.map((m, idx) => {
+          const rawScore = typeof m.score === 'number' ? m.score : ((m as any).similarityScore ?? 0);
+          const scorePercent = Math.round(rawScore <= 1 ? rawScore * 100 : rawScore);
+          const matchKey = `${m.lostItemId}-${m.foundItemId}-${idx}`;
+
           return (
             <div
-              key={m.id}
+              key={matchKey}
               className="card"
               style={{
                 padding: '22px 26px',
@@ -101,7 +104,7 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
                 paddingBottom: 14,
                 marginBottom: 16
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{
                     padding: '4px 10px',
                     borderRadius: 'var(--radius-full)',
@@ -115,14 +118,20 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
                   }}>
                     <CheckCircle2 size={14} /> {scorePercent}% Similarity Match
                   </span>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Automated Candidate Suggestion
-                  </span>
+                  {m.matchReason ? (
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                      {m.matchReason}
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      Automated Candidate Suggestion
+                    </span>
+                  )}
                 </div>
 
                 {m.foundItem && m.foundItem.status !== 'RETURNED' && (
                   <button
-                    onClick={() => onInitiateClaim(m.foundItem, m.lostItem)}
+                    onClick={() => onInitiateClaim(m.foundItem!, m.lostItem)}
                     className="btn-primary"
                     style={{ padding: '8px 18px', fontSize: '0.84rem' }}
                   >

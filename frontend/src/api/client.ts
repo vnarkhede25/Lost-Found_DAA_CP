@@ -71,6 +71,55 @@ export const apiClient = {
     return [];
   },
 
+  // Autocomplete suggestions via Trie and Search APIs
+  async getSuggestions(q: string): Promise<string[]> {
+    if (!q || !q.trim()) return [];
+    try {
+      const res = await fetch(`${API_BASE}/search/suggestions?q=${encodeURIComponent(q.trim())}`);
+      if (res.ok) {
+        const data = await parseJsonResponse(res);
+        if (Array.isArray(data)) return data;
+      }
+    } catch (err) {
+      console.warn('Failed to fetch search suggestions:', err);
+    }
+    return [];
+  },
+
+  async searchItems(q: string): Promise<Item[]> {
+    if (!q || !q.trim()) return [];
+    try {
+      const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q.trim())}`);
+      if (res.ok) {
+        const data = await parseJsonResponse(res);
+        if (Array.isArray(data)) return data;
+      }
+    } catch (err) {
+      console.warn('Failed to search items:', err);
+    }
+    return [];
+  },
+
+  async getPriorityItems(count: number = 10): Promise<any[]> {
+    try {
+      const res = await fetch(`${API_BASE}/search/priority?count=${count}`);
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('Failed to fetch priority items:', err);
+    }
+    return [];
+  },
+
+  async rebuildIndexes(): Promise<{ success: boolean; message?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/ads/rebuild`, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('Failed to rebuild indexes:', err);
+    }
+    return { success: false };
+  },
+
   async getItemById(id: number): Promise<Item | null> {
     try {
       const res = await fetch(`${API_BASE}/items/${id}`);

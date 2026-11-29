@@ -1,33 +1,7 @@
 package com.lostfound.daa;
 
 import com.lostfound.model.Item;
-
 import java.util.*;
-
-/**
- * Syllabus Reference: Unit-V Network Flows Optimization
- * Concept: Maximum Cardinality Matching in Bipartite Graphs
- *
- * Problem Formulation:
- *   Let G = (L union R, E) be an undirected bipartite graph where:
- *     - L: Set of active, unresolved Lost item reports
- *     - R: Set of active, unresolved Found item reports
- *     - E: Edge (u, v) exists iff SimilarityScore(u, v) >= threshold
- *
- * Goal:
- *   Find a subset of edges M subset of E of maximum size such that no two edges share a common vertex.
- *   This ensures no single found item is tentatively promised to multiple lost reports simultaneously,
- *   enabling administrators to evaluate global, non-conflicting candidate pairings.
- *
- * Algorithm:
- *   Augmenting Path Algorithm (Hopcroft-Karp / DFS-based Ford-Fulkerson Bipartite Matching).
- *   By Berge's Theorem, a matching M is maximum if and only if G contains no M-augmenting path.
- *
- * Time Complexity:
- *   O(V * E) where V = |L| + |R| and E is the number of edges.
- * Space Complexity:
- *   O(V + E) for adjacency list and recursion stack.
- */
 public class BipartiteMatching {
 
     public static class MatchedPair {
@@ -151,10 +125,6 @@ public class BipartiteMatching {
         return new MatchingResult(pairs, unmatchedLost, unmatchedFound, m, n, edgeCount);
     }
 
-    /**
-     * DFS augmenting path finder.
-     * Returns true if an augmenting path starting at Lost item u can be found.
-     */
     private static boolean findAugmentingPath(int u, List<List<Integer>> adj,
                                               boolean[] visitedFound, int[] matchFoundToLost) {
         for (int v : adj.get(u)) {
