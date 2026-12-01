@@ -36,13 +36,6 @@ export const NotificationPopup: React.FC<NotificationPopupProps> = ({
   onConfirmReceived,
   onNavigateToTab
 }) => {
-  if (!notification) return null;
-
-  // Sound trigger on popup
-  useEffect(() => {
-    playNotificationSound();
-  }, [notification.id]);
-
   // Finder state: correct claim yes/no step
   // 'initial' | 'asking_contacts' | 'rejecting'
   const [finderStep, setFinderStep] = useState<'initial' | 'asking_contacts' | 'rejecting'>('initial');
@@ -51,6 +44,17 @@ export const NotificationPopup: React.FC<NotificationPopupProps> = ({
   const [shareBoth, setShareBoth] = useState(true);
   const [rejectReason, setRejectReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sound trigger on popup
+  useEffect(() => {
+    if (notification) {
+      playNotificationSound();
+      setFinderStep('initial');
+      setRejectReason('');
+    }
+  }, [notification?.id]);
+
+  if (!notification) return null;
 
   // Toggle "Share Both"
   const handleToggleBoth = (checked: boolean) => {

@@ -465,13 +465,19 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
                   </button>
 
                   {item.type === 'FOUND' && item.status !== 'RETURNED' && item.status !== 'CLOSED' && (
-                    <button
-                      onClick={() => onClaimItem(item)}
-                      className="btn-primary"
-                      style={{ padding: '8px 14px', fontSize: '0.82rem' }}
-                    >
-                      Claim
-                    </button>
+                    (currentUserEmail && item.reporterEmail && item.reporterEmail.toLowerCase() === currentUserEmail.toLowerCase()) ? (
+                      <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontStyle: 'italic', alignSelf: 'center', padding: '0 6px' }}>
+                        Reported by you
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => onClaimItem(item)}
+                        className="btn-primary"
+                        style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+                      >
+                        Claim
+                      </button>
+                    )
                   )}
                 </div>
               </div>

@@ -51,13 +51,14 @@ export const apiClient = {
   },
 
   // Items API
-  async getItems(params?: { type?: string; category?: string; status?: string; q?: string; sortBy?: string }): Promise<Item[]> {
+  async getItems(params?: { type?: string; category?: string; status?: string; q?: string; sortBy?: string; viewerEmail?: string }): Promise<Item[]> {
     const searchParams = new URLSearchParams();
     if (params?.type && params.type !== 'ALL') searchParams.append('type', params.type);
     if (params?.category && params.category !== 'ALL') searchParams.append('category', params.category);
     if (params?.status && params.status !== 'ALL') searchParams.append('status', params.status);
     if (params?.q) searchParams.append('q', params.q);
     if (params?.sortBy) searchParams.append('sortBy', params.sortBy);
+    if (params?.viewerEmail) searchParams.append('viewerEmail', params.viewerEmail);
 
     try {
       const res = await fetch(`${API_BASE}/items?${searchParams.toString()}`);
@@ -181,9 +182,10 @@ export const apiClient = {
   },
 
   // Matches API
-  async getMatches(): Promise<Match[]> {
+  async getMatches(viewerEmail?: string): Promise<Match[]> {
     try {
-      const res = await fetch(`${API_BASE}/matches`);
+      const url = viewerEmail ? `${API_BASE}/matches?viewerEmail=${encodeURIComponent(viewerEmail)}` : `${API_BASE}/matches`;
+      const res = await fetch(url);
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Backend matches fetch failed:', err);
@@ -233,9 +235,13 @@ export const apiClient = {
     return [];
   },
 
-  async getAllClaims(status?: string): Promise<Claim[]> {
+  async getAllClaims(status?: string, viewerEmail?: string): Promise<Claim[]> {
     try {
-      const url = status && status !== 'ALL' ? `${API_BASE}/claims?status=${encodeURIComponent(status)}` : `${API_BASE}/claims`;
+      const params = new URLSearchParams();
+      if (status && status !== 'ALL') params.append('status', status);
+      if (viewerEmail) params.append('viewerEmail', viewerEmail);
+      const qs = params.toString();
+      const url = qs ? `${API_BASE}/claims?${qs}` : `${API_BASE}/claims`;
       const res = await fetch(url);
       if (res.ok) return await res.json();
     } catch (err) {

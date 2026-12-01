@@ -59,7 +59,7 @@ public class ClaimServiceTest {
     public void testAdminReviewAndHandover() {
         Claim claim = new Claim();
         claim.setItemId(2);
-        claim.setClaimantEmail("sophia.p@university.edu");
+        claim.setClaimantEmail("alex.morgan@university.edu");
         claim.setDescriptionProof("Valid serial proof");
         Claim created = claimService.submitClaim(claim);
 
@@ -73,6 +73,47 @@ public class ClaimServiceTest {
 
         Item item = storage.getItemById(2);
         assertEquals("RETURNED", item.getStatus());
+    }
+
+    @Test
+    public void testFounderCannotClaimOwnFoundItem() {
+        Claim claim = new Claim();
+        claim.setItemId(2);
+        claim.setClaimantEmail("sophia.p@university.edu");
+        claim.setDescriptionProof("I found it");
+
+        assertThrows(IllegalStateException.class, () -> claimService.submitClaim(claim));
+    }
+
+    @Test
+    public void testSecretChallengeAndPhysicalVerificationModes() {
+        Item phone = new Item(10, "FOUND", "iPhone 14 Pro", "Electronics",
+                "Found purple phone in cafeteria", "Cafeteria", "2026-10-25",
+                "finder@university.edu", "OPEN", null);
+        phone.setVerificationMode("SECRET_CHALLENGE");
+        phone.setPrivateVerificationDetails("Sunset mountain wallpaper | Spigen black case");
+        storage.addItem(phone);
+
+        Claim highMatchClaim = new Claim();
+        highMatchClaim.setItemId(10);
+        highMatchClaim.setClaimantEmail("owner@university.edu");
+        highMatchClaim.setDescriptionProof("• Wallpaper: Sunset mountain wallpaper\n• Case: Spigen black case");
+        Claim verified = claimService.submitClaim(highMatchClaim);
+        assertEquals("HIGH_CONFIDENCE", verified.getAutoVerificationResult());
+        assertTrue(verified.getVerificationScore() >= 75);
+
+        Item umbrella = new Item(11, "FOUND", "Black Umbrella", "Accessories",
+                "Left near gym", "Gym", "2026-10-25",
+                "finder@university.edu", "OPEN", null);
+        umbrella.setVerificationMode("PHYSICAL_INSPECTION");
+        storage.addItem(umbrella);
+
+        Claim physicalClaim = new Claim();
+        physicalClaim.setItemId(11);
+        physicalClaim.setClaimantEmail("owner@university.edu");
+        physicalClaim.setDescriptionProof("Left near gym entrance");
+        Claim physicalRes = claimService.submitClaim(physicalClaim);
+        assertEquals("PHYSICAL_VERIFICATION_REQUIRED", physicalRes.getAutoVerificationResult());
     }
 
     @Test

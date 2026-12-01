@@ -169,11 +169,8 @@ public class ClaimService {
                 claim.setAutoVerificationResult("LOW_MATCH");
                 claim.setVerificationDetails("Low Match (" + score + "% Match): Answers do not match founder's secret verification details.");
             }
-            return;
-        }
-
-        // Fallback: compare with item description & name or linked report
-        if (proof != null && !proof.trim().isEmpty() && item.getDescription() != null && !item.getDescription().trim().isEmpty()) {
+        } else if (proof != null && !proof.trim().isEmpty() && item.getDescription() != null && !item.getDescription().trim().isEmpty()) {
+            // Fallback: compare with item description & name or linked report
             double sim = LcsDynamicProgramming.computeTokenLcsSimilarity(item.getDescription(), proof);
             int score = (int) Math.min(90, Math.max(10, Math.round(sim * 100)));
             claim.setVerificationScore(score);
@@ -213,31 +210,67 @@ public class ClaimService {
 
     public List<Claim> getUserClaims(String email) {
         List<Claim> list = storage.getClaimsByEmail(email);
+        List<Claim> sanitized = new ArrayList<>(list.size());
         for (Claim c : list) {
             populateItemSnapshots(c);
+            sanitized.add(sanitizeClaimForViewer(c, email));
         }
-        return list;
+        return sanitized;
     }
 
     public List<Claim> getAllClaims(String statusFilter) {
+        return getAllClaims(statusFilter, null);
+    }
+
+    public List<Claim> getAllClaims(String statusFilter, String viewerEmail) {
         List<Claim> list = storage.getAllClaims();
-        for (Claim c : list) {
-            populateItemSnapshots(c);
-        }
         if (statusFilter != null && !statusFilter.isEmpty() && !"ALL".equalsIgnoreCase(statusFilter)) {
-            return list.stream()
+            list = list.stream()
                     .filter(c -> statusFilter.equalsIgnoreCase(c.getStatus()))
                     .collect(Collectors.toList());
         }
-        return list;
+        List<Claim> sanitized = new ArrayList<>(list.size());
+        for (Claim c : list) {
+            populateItemSnapshots(c);
+            sanitized.add(sanitizeClaimForViewer(c, viewerEmail));
+        }
+        return sanitized;
     }
 
     public Claim getClaimById(int id) {
+        return getClaimById(id, null);
+    }
+
+    public Claim getClaimById(int id, String viewerEmail) {
         Claim claim = storage.getClaimById(id);
         if (claim != null) {
             populateItemSnapshots(claim);
+            return sanitizeClaimForViewer(claim, viewerEmail);
         }
-        return claim;
+        return null;
+    }
+
+    private Claim sanitizeClaimForViewer(Claim src, String viewerEmail) {
+        Claim copy = new Claim(src.getId(), src.getItemId(), src.getMatchedItemId(), src.getClaimantEmail(),
+                src.getClaimantName(), src.getContactPhone(), src.getDescriptionProof(), src.getProofPhotoUrl(), src.getCreatedAt());
+        copy.setStatus(src.getStatus());
+        copy.setAdminNotes(src.getAdminNotes());
+        copy.setAdminEmail(src.getAdminEmail());
+        copy.setResolvedAt(src.getResolvedAt());
+        copy.setFinderName(src.getFinderName());
+        copy.setFinderEmail(src.getFinderEmail());
+        copy.setFinderPhone(src.getFinderPhone());
+        copy.setFinderVerified(src.isFinderVerified());
+        copy.setFinderSharePhone(src.isFinderSharePhone());
+        copy.setFinderShareEmail(src.isFinderShareEmail());
+        copy.setClaimantSharePhone(src.isClaimantSharePhone());
+        copy.setClaimantShareEmail(src.isClaimantShareEmail());
+        copy.setVerificationScore(src.getVerificationScore());
+        copy.setAutoVerificationResult(src.getAutoVerificationResult());
+        copy.setVerificationDetails(src.getVerificationDetails());
+        copy.setItem(lostFoundService.sanitizeItemForViewer(src.getItem(), viewerEmail));
+        copy.setMatchedItem(lostFoundService.sanitizeItemForViewer(src.getMatchedItem(), viewerEmail));
+        return copy;
     }
 
     public synchronized Claim reviewClaim(int claimId, String decision, String adminNotes, String adminEmail) {

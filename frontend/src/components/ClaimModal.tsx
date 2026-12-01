@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Item } from '../types';
 import { X, ShieldCheck, AlertCircle, CheckCircle2, HelpCircle, Sparkles, UserCheck, Lock } from 'lucide-react';
 import { apiClient } from '../api/client';
@@ -7,6 +7,7 @@ interface ClaimModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetItem: Item | null;
+  initialMatchedLostItemId?: number;
   currentUserEmail: string;
   userLostReports: Item[];
   onClaimSubmitted: () => void;
@@ -24,24 +25,34 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
   isOpen,
   onClose,
   targetItem,
+  initialMatchedLostItemId,
   currentUserEmail,
   userLostReports,
   onClaimSubmitted
 }) => {
-  if (!isOpen || !targetItem) return null;
-
   const [claimantName, setClaimantName] = useState(currentUserEmail.split('@')[0].replace('.', ' '));
   const [claimantPhone, setClaimantPhone] = useState('+1 (555) 019-2834');
   const [linkedLostItemId, setLinkedLostItemId] = useState<number | undefined>(
-    userLostReports.length > 0 ? userLostReports[0].id : undefined
+    initialMatchedLostItemId ?? (userLostReports.length > 0 ? userLostReports[0].id : undefined)
   );
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  useEffect(() => {
+    if (isOpen && targetItem) {
+      setClaimantName(currentUserEmail.split('@')[0].replace('.', ' '));
+      setLinkedLostItemId(initialMatchedLostItemId ?? (userLostReports.length > 0 ? userLostReports[0].id : undefined));
+      setAnswers({});
+      setErrorMsg('');
+      setSuccessMsg('');
+    }
+  }, [isOpen, targetItem?.id, initialMatchedLostItemId, currentUserEmail, userLostReports]);
+
   // A person who reported the item as FOUND cannot claim it
   const isFounder = Boolean(
+    targetItem &&
     targetItem.type === 'FOUND' &&
     targetItem.reporterEmail &&
     currentUserEmail &&
@@ -50,8 +61,8 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
 
   // Determine category-specific + universal questions
   const { categoryLabel, questions } = useMemo(() => {
-    const cat = (targetItem.category || '').toLowerCase();
-    const name = (targetItem.name || '').toLowerCase();
+    const cat = (targetItem?.category || '').toLowerCase();
+    const name = (targetItem?.name || '').toLowerCase();
 
     // Universal questions that apply to every item
     const qLastSeen: QuestionConfig = {
@@ -230,6 +241,8 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
       ]
     };
   }, [targetItem]);
+
+  if (!isOpen || !targetItem) return null;
 
   const handleAnswerChange = (qId: string, val: string) => {
     setAnswers(prev => ({ ...prev, [qId]: val }));

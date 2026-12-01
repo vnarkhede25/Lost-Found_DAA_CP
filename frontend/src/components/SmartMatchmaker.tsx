@@ -136,7 +136,7 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
                   })()}
                 </div>
 
-                {m.foundItem && m.foundItem.status !== 'RETURNED' && (
+                {m.foundItem && m.foundItem.status !== 'RETURNED' && m.foundItem.status !== 'CLOSED' && (
                   (currentUser && m.foundItem.reporterEmail && m.foundItem.reporterEmail.toLowerCase() === currentUser.toLowerCase()) ? (
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '6px 12px' }}>
                       Reported by you

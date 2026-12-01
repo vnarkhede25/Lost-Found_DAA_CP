@@ -55,7 +55,7 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
     try {
       const [myClaims, all] = await Promise.all([
         apiClient.getMyClaims(currentUserEmail),
-        apiClient.getAllClaims()
+        apiClient.getAllClaims(undefined, currentUserEmail)
       ]);
       setUserClaims(myClaims);
       setAllClaims(all);

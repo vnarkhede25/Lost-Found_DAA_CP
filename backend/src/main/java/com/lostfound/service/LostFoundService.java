@@ -582,4 +582,40 @@ public class LostFoundService {
 
         return stats;
     }
+
+    public boolean canViewPrivateDetails(Item item, String viewerEmail) {
+        if (item == null || viewerEmail == null || viewerEmail.trim().isEmpty()) {
+            return false;
+        }
+        String viewer = viewerEmail.trim();
+        if (item.getReporterEmail() != null && item.getReporterEmail().equalsIgnoreCase(viewer)) {
+            return true;
+        }
+        User user = storage.getUserByEmail(viewer);
+        return user != null && "ADMIN".equalsIgnoreCase(user.getRole());
+    }
+
+    public Item sanitizeItemForViewer(Item item, String viewerEmail) {
+        if (item == null) return null;
+        return item.copy(canViewPrivateDetails(item, viewerEmail));
+    }
+
+    public List<Item> sanitizeItemsForViewer(List<Item> items, String viewerEmail) {
+        if (items == null) return Collections.emptyList();
+        return items.stream()
+                .map(i -> sanitizeItemForViewer(i, viewerEmail))
+                .collect(Collectors.toList());
+    }
+
+    public List<Match> sanitizeMatchesForViewer(List<Match> matches, String viewerEmail) {
+        if (matches == null) return Collections.emptyList();
+        return matches.stream().map(m -> {
+            Match copy = new Match(m.getLostItemId(), m.getFoundItemId(), m.getScore(), m.getDateCreated());
+            copy.setMatchReason(m.getMatchReason());
+            copy.setStatus(m.getStatus());
+            copy.setLostItem(sanitizeItemForViewer(m.getLostItem(), viewerEmail));
+            copy.setFoundItem(sanitizeItemForViewer(m.getFoundItem(), viewerEmail));
+            return copy;
+        }).collect(Collectors.toList());
+    }
 }

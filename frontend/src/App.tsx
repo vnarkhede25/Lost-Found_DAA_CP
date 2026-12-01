@@ -58,6 +58,7 @@ export const App: React.FC = () => {
   // Claiming Modal
   const [claimModalOpen, setClaimModalOpen] = useState(false);
   const [claimTargetItem, setClaimTargetItem] = useState<Item | null>(null);
+  const [claimMatchedLostItemId, setClaimMatchedLostItemId] = useState<number | undefined>(undefined);
 
   // Auth Modal
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -67,6 +68,7 @@ export const App: React.FC = () => {
   const [pendingClaimsCount, setPendingClaimsCount] = useState(0);
 
   const refreshAllData = useCallback(async () => {
+    const activeViewer = currentUser || getStoredAuth()?.email || undefined;
     try {
       const [fetchedItems, fetchedAllItems, fetchedMatches, claims] = await Promise.all([
         apiClient.getItems({
@@ -74,11 +76,12 @@ export const App: React.FC = () => {
           category: selectedCategory,
           type: selectedType,
           status: selectedStatus,
-          sortBy: sortBy
+          sortBy: sortBy,
+          viewerEmail: activeViewer
         }),
-        apiClient.getItems(),
-        apiClient.getMatches(),
-        apiClient.getAllClaims('PENDING')
+        apiClient.getItems({ viewerEmail: activeViewer }),
+        apiClient.getMatches(activeViewer),
+        apiClient.getAllClaims('PENDING', activeViewer)
       ]);
       setItems(fetchedItems);
       setAllItems(fetchedAllItems);
@@ -87,7 +90,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('Failed to load data:', err);
     }
-  }, [searchQuery, selectedCategory, selectedType, selectedStatus, sortBy]);
+  }, [searchQuery, selectedCategory, selectedType, selectedStatus, sortBy, currentUser]);
 
   const fetchUserNotifications = useCallback(async () => {
     const activeEmail = currentUser || getStoredAuth()?.email;
@@ -190,6 +193,12 @@ export const App: React.FC = () => {
     }
 
     setClaimTargetItem(target);
+    setClaimMatchedLostItemId(
+      relatedLostItem && relatedLostItem.reporterEmail && userEmail &&
+      relatedLostItem.reporterEmail.toLowerCase() === userEmail.toLowerCase()
+        ? relatedLostItem.id
+        : undefined
+    );
     setClaimModalOpen(true);
   };
 
@@ -403,8 +412,10 @@ export const App: React.FC = () => {
         onClose={() => {
           setClaimModalOpen(false);
           setClaimTargetItem(null);
+          setClaimMatchedLostItemId(undefined);
         }}
         targetItem={claimTargetItem}
+        initialMatchedLostItemId={claimMatchedLostItemId}
         currentUserEmail={currentUser}
         userLostReports={myLostReports}
         onClaimSubmitted={() => {

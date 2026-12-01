@@ -24,7 +24,8 @@ public class ItemController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false, defaultValue = "date") String sortBy) {
+            @RequestParam(required = false, defaultValue = "date") String sortBy,
+            @RequestParam(required = false) String viewerEmail) {
 
         List<Item> items = (q != null && !q.trim().isEmpty())
                 ? service.searchItems(q)
@@ -43,16 +44,16 @@ public class ItemController {
         // Apply Merge Sort for supported sorting (date, name, priority)
         items = service.sortItemsUsingMergeSort(items, sortBy);
 
-        return ResponseEntity.ok(items);
+        return ResponseEntity.ok(service.sanitizeItemsForViewer(items, viewerEmail));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getItem(@PathVariable int id) {
+    public ResponseEntity<?> getItem(@PathVariable int id, @RequestParam(required = false) String viewerEmail) {
         Item item = service.getItemById(id);
         if (item == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(item);
+        return ResponseEntity.ok(service.sanitizeItemForViewer(item, viewerEmail));
     }
 
     @PostMapping

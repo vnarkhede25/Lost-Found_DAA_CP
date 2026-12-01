@@ -33,7 +33,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
     setLoading(true);
     try {
       const [fetchedClaims, fetchedLogs, fetchedOverview] = await Promise.all([
-        apiClient.getAllClaims(),
+        apiClient.getAllClaims(undefined, adminEmail),
         apiClient.getAuditLogs(),
         apiClient.getAdminOverview()
       ]);

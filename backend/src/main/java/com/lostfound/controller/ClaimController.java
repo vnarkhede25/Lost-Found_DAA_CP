@@ -37,13 +37,15 @@ public class ClaimController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Claim>> getAllClaims(@RequestParam(required = false) String status) {
-        return ResponseEntity.ok(claimService.getAllClaims(status));
+    public ResponseEntity<List<Claim>> getAllClaims(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String viewerEmail) {
+        return ResponseEntity.ok(claimService.getAllClaims(status, viewerEmail));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getClaimById(@PathVariable int id) {
-        Claim claim = claimService.getClaimById(id);
+    public ResponseEntity<?> getClaimById(@PathVariable int id, @RequestParam(required = false) String viewerEmail) {
+        Claim claim = claimService.getClaimById(id, viewerEmail);
         if (claim == null) {
             return ResponseEntity.notFound().build();
         }

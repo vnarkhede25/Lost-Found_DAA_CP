@@ -18,13 +18,13 @@ public class MatchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Match>> getAllMatches() {
-        return ResponseEntity.ok(service.findMatches());
+    public ResponseEntity<List<Match>> getAllMatches(@RequestParam(required = false) String viewerEmail) {
+        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.findMatches(), viewerEmail));
     }
 
     @GetMapping("/user/{email}")
     public ResponseEntity<List<Match>> getUserMatches(@PathVariable String email) {
-        return ResponseEntity.ok(service.getMatchesForUser(email));
+        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.getMatchesForUser(email), email));
     }
 
     @PostMapping("/claim")

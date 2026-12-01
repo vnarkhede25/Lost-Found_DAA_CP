@@ -102,4 +102,25 @@ public class Item {
 
     public String getPrivateVerificationDetails() { return privateVerificationDetails; }
     public void setPrivateVerificationDetails(String privateVerificationDetails) { this.privateVerificationDetails = privateVerificationDetails; }
+
+    /**
+     * Returns a shallow copy of this item, optionally stripping confidential verification details
+     * when serializing for non-owners / non-admins.
+     */
+    public Item copy(boolean includePrivateDetails) {
+        Item copy = new Item(id, type, name, category, description, location, date, reporterEmail, status, photoUrl);
+        copy.setReporterName(reporterName);
+        copy.setLatitude(latitude);
+        copy.setLongitude(longitude);
+        copy.setContactPhone(contactPhone);
+        copy.setReward(reward);
+        copy.setPriorityScore(priorityScore);
+        copy.setFlaggedSuspicious(flaggedSuspicious);
+        copy.setFlagReason(flagReason);
+        copy.setVerificationMode(verificationMode);
+        if (includePrivateDetails) {
+            copy.setPrivateVerificationDetails(privateVerificationDetails);
+        }
+        return copy;
+    }
 }

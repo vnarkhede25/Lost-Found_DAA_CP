@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import type { Item } from '../types';
 import { X, Upload, AlertCircle, Camera, Image as ImageIcon, Trash2, ShieldCheck, Lock, CheckCircle2, UserCheck } from 'lucide-react';
 
@@ -39,8 +39,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   onClose,
   onSubmit
 }) => {
-  if (!isOpen) return null;
-
   const [type, setType] = useState<'LOST' | 'FOUND'>(initialType);
   const [name, setName] = useState('');
   const [categoryChoice, setCategoryChoice] = useState('Electronics');
@@ -105,6 +103,29 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   }, [categoryChoice]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setType(initialType);
+      setName('');
+      setCategoryChoice('Electronics');
+      setCustomCategory('');
+      setDescription('');
+      setLocation('');
+      setDate(new Date().toISOString().split('T')[0]);
+      setPhotoUrl('');
+      setUploadedFileName('');
+      setContactPhone('');
+      setReward('');
+      setFormError('');
+      setVerificationMode('SECRET_CHALLENGE');
+      setSecretDetail1('');
+      setSecretDetail2('');
+      setLostPrivateDetails('');
+    }
+  }, [isOpen, initialType]);
+
+  if (!isOpen) return null;
 
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

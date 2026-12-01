@@ -18,8 +18,8 @@ public class SearchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Item>> search(@RequestParam String q) {
-        return ResponseEntity.ok(service.searchItems(q));
+    public ResponseEntity<List<Item>> search(@RequestParam String q, @RequestParam(required = false) String viewerEmail) {
+        return ResponseEntity.ok(service.sanitizeItemsForViewer(service.searchItems(q), viewerEmail));
     }
 
     @GetMapping("/suggestions")
