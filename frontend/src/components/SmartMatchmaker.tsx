@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Match, Item } from '../types';
-import { Sparkles, ShieldCheck, MapPin, Calendar, ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Sparkles, CheckCircle2 } from 'lucide-react';
 
 interface SmartMatchmakerProps {
   matches: Match[];

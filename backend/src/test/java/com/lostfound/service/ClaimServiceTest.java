@@ -147,4 +147,27 @@ public class ClaimServiceTest {
         Item foundItem = storage.getItemById(2);
         assertEquals("RETURNED", foundItem.getStatus());
     }
+
+    @Test
+    public void testUnrelatedLostItemInSameCategoryNotRemoved() {
+        Item lostBottle = new Item(20, "LOST", "Blue Water Bottle", "Accessories",
+                "Steel water bottle left in gym", "Gym", "2026-10-20",
+                "alex.morgan@university.edu", "OPEN", null);
+        Item foundUmbrella = new Item(21, "FOUND", "Black Compact Umbrella", "Accessories",
+                "Folding umbrella found near union", "Student Union", "2026-10-25",
+                "sophia.p@university.edu", "OPEN", null);
+        storage.addItem(lostBottle);
+        storage.addItem(foundUmbrella);
+
+        Claim claim = new Claim();
+        claim.setItemId(21);
+        claim.setClaimantEmail("alex.morgan@university.edu");
+        claim.setDescriptionProof("Black compact umbrella");
+        Claim submitted = claimService.submitClaim(claim);
+        claimService.reviewClaim(submitted.getId(), "APPROVED", "Verified", "security@university.edu");
+        claimService.confirmHandover(submitted.getId(), "Handed over", "security@university.edu");
+
+        assertNotNull(storage.getItemById(20), "Unrelated LOST item in the same category must not be auto-removed");
+        assertEquals("RETURNED", storage.getItemById(21).getStatus());
+    }
 }

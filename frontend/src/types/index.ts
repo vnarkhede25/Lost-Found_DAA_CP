@@ -103,25 +103,6 @@ export interface AdminOverview {
   auditLogsCount: number;
 }
 
-export interface PriorityItem {
-  itemId: number;
-  priorityScore: number;
-  name: string;
-  reporterEmail: string;
-  type?: string;
-  category?: string;
-  date?: string;
-}
-
-export interface DSStats {
-  totalItems: number;
-  lostCount: number;
-  foundCount: number;
-  matchedCount: number;
-  resolvedCount: number;
-  categoryDistribution?: Record<string, number>;
-}
-
 export interface User {
   id: number;
   username: string;
@@ -179,26 +160,7 @@ export interface DAALcsResult {
   reconstructedSubsequence: string;
   characterSimilarityRatio: string;
   tokenLcsSimilarityRatio: string;
-  theoreticalAnalysis: Record<string, string>;
-}
-
-export interface DAAGreedyResult {
-  syllabusUnit: string;
-  concept: string;
-  strategy: string;
-  threshold: number;
-  activeLostItemsCount: number;
-  activeFoundItemsCount: number;
-  candidatePairsAboveThreshold: number;
-  greedyPairsSelected: number;
-  matchedPairs: Array<{
-    lostItemId: number;
-    lostItemName: string;
-    foundItemId: number;
-    foundItemName: string;
-    similarityScore: number;
-    confidencePercent: string;
-  }>;
+  dpMatrix?: number[][];
   theoreticalAnalysis: Record<string, string>;
 }
 

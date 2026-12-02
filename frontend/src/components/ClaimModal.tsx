@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import type { Item } from '../types';
-import { X, ShieldCheck, AlertCircle, CheckCircle2, HelpCircle, Sparkles, UserCheck, Lock } from 'lucide-react';
+import { X, ShieldCheck, AlertCircle, CheckCircle2, HelpCircle, UserCheck, Lock } from 'lucide-react';
 import { apiClient } from '../api/client';
 
 interface ClaimModalProps {

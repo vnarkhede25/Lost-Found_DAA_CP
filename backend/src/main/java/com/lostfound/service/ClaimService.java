@@ -63,12 +63,10 @@ public class ClaimService {
             for (Item candidate : storage.getAllItems()) {
                 if ("LOST".equalsIgnoreCase(candidate.getType()) && candidate.getReporterEmail() != null
                         && candidate.getReporterEmail().equalsIgnoreCase(claim.getClaimantEmail())) {
-                    boolean sameCat = candidate.getCategory() != null && item.getCategory() != null 
-                            && candidate.getCategory().equalsIgnoreCase(item.getCategory());
                     boolean sameName = candidate.getName() != null && item.getName() != null &&
                             (candidate.getName().toLowerCase().contains(item.getName().toLowerCase()) ||
                              item.getName().toLowerCase().contains(candidate.getName().toLowerCase()));
-                    if (sameCat || sameName) {
+                    if (sameName || lostFoundService.calculateMatchScore(candidate, item) >= 0.45) {
                         claim.setMatchedItemId(candidate.getId());
                         claim.setMatchedItem(candidate);
                         break;
@@ -626,12 +624,10 @@ public class ClaimService {
                 boolean matchesEmail = candidate.getReporterEmail().equalsIgnoreCase(claimantEmail) 
                         || (actorEmail != null && candidate.getReporterEmail().equalsIgnoreCase(actorEmail));
                 if (matchesEmail) {
-                    boolean sameCategory = candidate.getCategory() != null && returnedItem.getCategory() != null
-                            && candidate.getCategory().equalsIgnoreCase(returnedItem.getCategory());
                     boolean similarName = candidate.getName() != null && returnedItem.getName() != null
                             && (candidate.getName().toLowerCase().contains(returnedItem.getName().toLowerCase())
                             || returnedItem.getName().toLowerCase().contains(candidate.getName().toLowerCase()));
-                    if (sameCategory || similarName) {
+                    if (similarName || lostFoundService.calculateMatchScore(candidate, returnedItem) >= 0.45) {
                         lostItemIdsToRemove.add(candidate.getId());
                     }
                 }

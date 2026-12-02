@@ -87,50 +87,6 @@ export const apiClient = {
     return [];
   },
 
-  async searchItems(q: string): Promise<Item[]> {
-    if (!q || !q.trim()) return [];
-    try {
-      const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q.trim())}`);
-      if (res.ok) {
-        const data = await parseJsonResponse(res);
-        if (Array.isArray(data)) return data;
-      }
-    } catch (err) {
-      console.warn('Failed to search items:', err);
-    }
-    return [];
-  },
-
-  async getPriorityItems(count: number = 10): Promise<any[]> {
-    try {
-      const res = await fetch(`${API_BASE}/search/priority?count=${count}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch priority items:', err);
-    }
-    return [];
-  },
-
-  async rebuildIndexes(): Promise<{ success: boolean; message?: string }> {
-    try {
-      const res = await fetch(`${API_BASE}/ads/rebuild`, { method: 'POST' });
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to rebuild indexes:', err);
-    }
-    return { success: false };
-  },
-
-  async getItemById(id: number): Promise<Item | null> {
-    try {
-      const res = await fetch(`${API_BASE}/items/${id}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Backend fetch failed for item ID:', id, err);
-    }
-    return null;
-  },
-
   async createItem(item: Partial<Item>): Promise<Item> {
     const res = await fetch(`${API_BASE}/items`, {
       method: 'POST',
@@ -139,19 +95,6 @@ export const apiClient = {
     });
     if (!res.ok) {
       throw new Error('Failed to create item');
-    }
-    return await res.json();
-  },
-
-  async updateItem(id: number, item: Partial<Item>, actorEmail: string): Promise<Item> {
-    const res = await fetch(`${API_BASE}/items/${id}?actorEmail=${encodeURIComponent(actorEmail)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to update item');
     }
     return await res.json();
   },
@@ -172,15 +115,6 @@ export const apiClient = {
     return res.ok;
   },
 
-  async flagItem(id: number, reason: string, reporterEmail: string): Promise<boolean> {
-    const res = await fetch(`${API_BASE}/items/${id}/flag?reporterEmail=${encodeURIComponent(reporterEmail)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
-    });
-    return res.ok;
-  },
-
   // Matches API
   async getMatches(viewerEmail?: string): Promise<Match[]> {
     try {
@@ -189,16 +123,6 @@ export const apiClient = {
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Backend matches fetch failed:', err);
-    }
-    return [];
-  },
-
-  async getUserMatches(email: string): Promise<Match[]> {
-    try {
-      const res = await fetch(`${API_BASE}/matches/user/${encodeURIComponent(email)}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('User matches fetch failed:', err);
     }
     return [];
   },
@@ -311,19 +235,6 @@ export const apiClient = {
     if (!res.ok) {
       const err = await parseJsonResponse(res);
       throw new Error(err.error || 'Failed to submit contact sharing preferences');
-    }
-    return await res.json();
-  },
-
-  async acceptPeerClaim(id: number, finderEmail: string, notes?: string): Promise<Claim> {
-    const res = await fetch(`${API_BASE}/claims/${id}/accept-peer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ finderEmail, notes }),
-    });
-    if (!res.ok) {
-      const err = await parseJsonResponse(res);
-      throw new Error(err.error || 'Failed to accept claim');
     }
     return await res.json();
   },

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import type { Item } from '../types';
 import {
-  Calendar, MapPin, Tag, Award, Eye,
-  LayoutGrid, List, AlertCircle, Shield, CheckCircle2, ChevronRight
+  Calendar, MapPin, Tag,
+  LayoutGrid, List, AlertCircle
 } from 'lucide-react';
 
 interface ItemExplorerProps {
@@ -44,7 +44,7 @@ export const ItemExplorer: React.FC<ItemExplorerProps> = ({
   sortBy,
   setSortBy,
   onSelectItem,
-  onCheckMatches,
+  onCheckMatches: _onCheckMatches,
   onClaimItem,
   currentUserEmail = '',
   searchQuery = '',

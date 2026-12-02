@@ -29,7 +29,7 @@ interface NotificationPopupProps {
 
 export const NotificationPopup: React.FC<NotificationPopupProps> = ({
   notification,
-  currentUserEmail,
+  currentUserEmail: _currentUserEmail,
   onClose,
   onVerifyAndShare,
   onClaimantShareContact,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, PlusCircle, X, History, Sparkles, MapPin, Tag, ArrowRight } from 'lucide-react';
+import { Search, PlusCircle, X, History, Sparkles, ArrowRight } from 'lucide-react';
 import { apiClient } from '../api/client';
 import type { Item } from '../types';
 
@@ -60,7 +60,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onSearchSubmit,
   onSelectSuggestion,
   onOpenReportModal,
-  totalItemsCount,
+  totalItemsCount: _totalItemsCount,
   existingItems = [],
   onInspectItem
 }) => {

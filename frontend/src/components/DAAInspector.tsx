@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Binary, GitMerge, FileCode, Network, RefreshCw,
-  Zap, Clock, CheckCircle2, ArrowRight, ShieldAlert, Cpu
+  Zap, ArrowRight, Cpu
 } from 'lucide-react';
 import type {
   DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult, DAAGreedyResult
@@ -234,9 +234,9 @@ export const DAAInspector: React.FC = () => {
                   <div style={{ overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>
                       <tbody>
-                        {lcsResult.dpMatrix.slice(0, 10).map((row, rIdx) => (
+                        {lcsResult.dpMatrix.slice(0, 10).map((row: number[], rIdx: number) => (
                           <tr key={rIdx} style={{ backgroundColor: rIdx === 0 ? 'var(--bg-surface)' : '#ffffff' }}>
-                            {row.slice(0, 12).map((cell, cIdx) => (
+                            {row.slice(0, 12).map((cell: number, cIdx: number) => (
                               <td key={cIdx} style={{ padding: '6px 10px', border: '1px solid var(--border-subtle)' }}>
                                 {cell}
                               </td>
@@ -294,21 +294,21 @@ export const DAAInspector: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Array Size (n)</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>{sortResult.itemCount} items</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>{sortResult.elementCount} items</strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Comparisons Tracked</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>{sortResult.comparisonsCount} ops</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--found-color)' }}>{sortResult.comparisons} ops</strong>
                 </div>
                 <div style={{ padding: 14, backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block' }}>Theoretical Upper Bound</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>n ⌈log₂ n⌉ ≈ {Math.ceil(sortResult.itemCount * Math.log2(Math.max(2, sortResult.itemCount)))} ops</strong>
+                  <strong style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>n ⌈log₂ n⌉ ≈ {Math.ceil(sortResult.elementCount * Math.log2(Math.max(2, sortResult.elementCount)))} ops</strong>
                 </div>
               </div>
 
               <h4 style={{ fontSize: '0.96rem', fontWeight: 700, marginBottom: 12 }}>Sorted Items Result:</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {sortResult.sortedItems.map((item, idx) => (
+                {sortResult.sortedSample.map((item, idx) => (
                   <div
                     key={item.id}
                     style={{
@@ -321,8 +321,8 @@ export const DAAInspector: React.FC = () => {
                       fontSize: '0.84rem'
                     }}
                   >
-                    <span><strong>#{idx + 1}</strong> {item.name} ({item.category})</span>
-                    <span style={{ color: 'var(--text-muted)' }}>{item.date} • {item.status}</span>
+                    <span><strong>#{idx + 1}</strong> {item.name}</span>
+                    <span style={{ color: 'var(--text-muted)' }}>{item.date} • Priority {item.priorityScore}</span>
                   </div>
                 ))}
               </div>

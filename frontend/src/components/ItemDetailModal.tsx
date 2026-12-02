@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Item } from '../types';
-import { X, MapPin, Calendar, Award, User, CheckCircle2, Shield, Sparkles, Trash2, Flag, Lock, UserCheck } from 'lucide-react';
+import { X, MapPin, Calendar, User, CheckCircle2, Shield, Sparkles, Trash2, Lock, UserCheck } from 'lucide-react';
 
 interface ItemDetailModalProps {
   item: Item | null;

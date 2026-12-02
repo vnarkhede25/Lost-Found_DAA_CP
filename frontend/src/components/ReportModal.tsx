@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import type { Item } from '../types';
-import { X, Upload, AlertCircle, Camera, Image as ImageIcon, Trash2, ShieldCheck, Lock, CheckCircle2, UserCheck } from 'lucide-react';
+import { X, AlertCircle, Camera, Trash2, ShieldCheck, Lock, CheckCircle2, UserCheck } from 'lucide-react';
 
 interface ReportModalProps {
   isOpen: boolean;

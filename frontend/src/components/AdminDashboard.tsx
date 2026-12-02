@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldCheck, CheckCircle2, XCircle, PackageCheck, FileText,
-  AlertCircle, History, Clock, User, Phone, MapPin, ChevronRight,
-  Sparkles, Lock, UserCheck
+  CheckCircle2, PackageCheck,
+  AlertCircle,
+  Sparkles, UserCheck
 } from 'lucide-react';
 import type { Claim, AuditLog, AdminOverview } from '../types';
 import { apiClient } from '../api/client';
@@ -17,7 +17,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
   const [claims, setClaims] = useState<Claim[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [loading, setLoading] = useState(true);
 
   // Modal Review States
   const [reviewingClaim, setReviewingClaim] = useState<Claim | null>(null);
@@ -30,7 +29,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
   const [handoverNotes, setHandoverNotes] = useState('Student ID verified; item delivered in good condition.');
 
   const fetchAdminData = async () => {
-    setLoading(true);
     try {
       const [fetchedClaims, fetchedLogs, fetchedOverview] = await Promise.all([
         apiClient.getAllClaims(undefined, adminEmail),
@@ -42,8 +40,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
       setOverview(fetchedOverview);
     } catch (err) {
       console.error('Error fetching admin data:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -200,7 +196,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
 
     setIsProcessing(true);
     try {
-      await apiClient.completeHandover(handoverClaim.id, handoverNotes.trim(), adminEmail);
+      await apiClient.confirmHandover(handoverClaim.id, handoverNotes.trim(), adminEmail);
       setHandoverClaim(null);
       await fetchAdminData();
       onRefreshData();
@@ -237,7 +233,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
             Approved For Pickup
           </span>
           <div style={{ fontSize: '1.9rem', fontWeight: 800, color: 'var(--found-color)' }}>
-            {overview ? overview.approvedClaimsCount : approvedClaims.length}
+            {approvedClaims.length}
           </div>
         </div>
 
@@ -255,7 +251,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, onRe
             Active Directory Items
           </span>
           <div style={{ fontSize: '1.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-            {overview ? overview.totalActiveItems : 0}
+            {overview ? (overview.openLostCount + overview.openFoundCount + overview.claimPendingItemsCount) : 0}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   FileText, Clock, CheckCircle2, AlertCircle,
-  Package, Edit3, Trash2, Phone, Mail, UserCheck, Inbox, ArrowRight,
+  Package, Edit3, Trash2, Phone, Mail, UserCheck, Inbox,
   ShieldCheck, XCircle, Share2, Lock, Sparkles
 } from 'lucide-react';
 import type { Item, Claim } from '../types';
@@ -21,13 +21,12 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
   items,
   onRefreshData,
   onEditItem,
-  onOpenNotifications,
+  onOpenNotifications: _onOpenNotifications,
   isLoggedIn = true
 }) => {
   const [activeTab, setActiveTab] = useState<'reports' | 'claims' | 'incoming' | 'history'>('history');
   const [userClaims, setUserClaims] = useState<Claim[]>([]);
   const [allClaims, setAllClaims] = useState<Claim[]>([]);
-  const [loading, setLoading] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
@@ -45,13 +44,11 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
   const [submittingClaimId, setSubmittingClaimId] = useState<number | null>(null);
 
   // Claimant contact sharing state for user's own claims
-  const [claimantShareClaimId, setClaimantShareClaimId] = useState<number | null>(null);
   const [claimantPhone, setClaimantPhone] = useState(true);
   const [claimantEmail, setClaimantEmail] = useState(true);
   const [claimantBoth, setClaimantBoth] = useState(true);
 
   const fetchClaims = async () => {
-    setLoading(true);
     try {
       const [myClaims, all] = await Promise.all([
         apiClient.getMyClaims(currentUserEmail),
@@ -61,8 +58,6 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
       setAllClaims(all);
     } catch (err) {
       console.error('Error fetching claims:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -310,7 +305,6 @@ export const StudentActivity: React.FC<StudentActivityProps> = ({
         share ? claimantEmail : false
       );
       setActionSuccess("Contact sharing preference submitted! Mutual details exchanged with the finder.");
-      setClaimantShareClaimId(null);
       await fetchClaims();
       onRefreshData();
     } catch (err: any) {
