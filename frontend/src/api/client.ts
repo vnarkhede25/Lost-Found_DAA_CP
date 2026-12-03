@@ -5,6 +5,28 @@ import type {
 
 const API_BASE = '/api';
 
+function getAuthToken(): string | null {
+  try {
+    const raw = localStorage.getItem('lostfound_auth');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed?.token || null;
+    }
+  } catch {
+    // ignore corrupted localStorage
+  }
+  return null;
+}
+
+function buildHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  const token = getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 async function parseJsonResponse(res: Response): Promise<any> {
   const text = await res.text();
   try {
@@ -16,7 +38,7 @@ async function parseJsonResponse(res: Response): Promise<any> {
 
 export const apiClient = {
   // Authentication API
-  async login(email: string, password: string): Promise<{ success: boolean; user?: any; error?: string }> {
+  async login(email: string, password: string): Promise<{ success: boolean; token?: string; user?: any; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
@@ -33,7 +55,7 @@ export const apiClient = {
     }
   },
 
-  async register(username: string, email: string, password: string): Promise<{ success: boolean; user?: any; error?: string }> {
+  async register(username: string, email: string, password: string): Promise<{ success: boolean; token?: string; user?: any; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
@@ -61,7 +83,9 @@ export const apiClient = {
     if (params?.viewerEmail) searchParams.append('viewerEmail', params.viewerEmail);
 
     try {
-      const res = await fetch(`${API_BASE}/items?${searchParams.toString()}`);
+      const res = await fetch(`${API_BASE}/items?${searchParams.toString()}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) {
         const data = await parseJsonResponse(res);
         if (Array.isArray(data)) return data;
@@ -76,7 +100,9 @@ export const apiClient = {
   async getSuggestions(q: string): Promise<string[]> {
     if (!q || !q.trim()) return [];
     try {
-      const res = await fetch(`${API_BASE}/search/suggestions?q=${encodeURIComponent(q.trim())}`);
+      const res = await fetch(`${API_BASE}/search/suggestions?q=${encodeURIComponent(q.trim())}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) {
         const data = await parseJsonResponse(res);
         if (Array.isArray(data)) return data;
@@ -90,11 +116,12 @@ export const apiClient = {
   async createItem(item: Partial<Item>): Promise<Item> {
     const res = await fetch(`${API_BASE}/items`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(item),
     });
     if (!res.ok) {
-      throw new Error('Failed to create item');
+      const err = await parseJsonResponse(res);
+      throw new Error(err.error || 'Failed to create item');
     }
     return await res.json();
   },
@@ -102,16 +129,20 @@ export const apiClient = {
   async withdrawItem(id: number, actorEmail: string): Promise<boolean> {
     const res = await fetch(`${API_BASE}/items/${id}/withdraw?actorEmail=${encodeURIComponent(actorEmail)}`, {
       method: 'POST',
+      headers: buildHeaders(),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await parseJsonResponse(res);
       throw new Error(err.error || 'Failed to withdraw item');
     }
     return true;
   },
 
   async deleteItem(id: number): Promise<boolean> {
-    const res = await fetch(`${API_BASE}/items/${id}`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE}/items/${id}`, {
+      method: 'DELETE',
+      headers: buildHeaders(),
+    });
     return res.ok;
   },
 
@@ -119,7 +150,9 @@ export const apiClient = {
   async getMatches(viewerEmail?: string): Promise<Match[]> {
     try {
       const url = viewerEmail ? `${API_BASE}/matches?viewerEmail=${encodeURIComponent(viewerEmail)}` : `${API_BASE}/matches`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Backend matches fetch failed:', err);
@@ -139,19 +172,22 @@ export const apiClient = {
   }): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(claim),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await parseJsonResponse(res);
       throw new Error(err.error || 'Failed to submit ownership claim');
     }
     return await res.json();
   },
 
   async getMyClaims(email: string): Promise<Claim[]> {
+    if (!getAuthToken()) return [];
     try {
-      const res = await fetch(`${API_BASE}/claims/my?email=${encodeURIComponent(email)}`);
+      const res = await fetch(`${API_BASE}/claims/my?email=${encodeURIComponent(email)}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch user claims:', err);
@@ -160,13 +196,16 @@ export const apiClient = {
   },
 
   async getAllClaims(status?: string, viewerEmail?: string): Promise<Claim[]> {
+    if (!getAuthToken()) return [];
     try {
       const params = new URLSearchParams();
       if (status && status !== 'ALL') params.append('status', status);
       if (viewerEmail) params.append('viewerEmail', viewerEmail);
       const qs = params.toString();
       const url = qs ? `${API_BASE}/claims?${qs}` : `${API_BASE}/claims`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch all claims:', err);
@@ -177,11 +216,11 @@ export const apiClient = {
   async reviewClaim(id: number, decision: 'APPROVED' | 'REJECTED', adminNotes: string, adminEmail: string): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims/${id}/review`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ decision, adminNotes, adminEmail }),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await parseJsonResponse(res);
       throw new Error(err.error || 'Failed to review claim');
     }
     return await res.json();
@@ -190,11 +229,11 @@ export const apiClient = {
   async confirmHandover(id: number, handoverNotes: string, adminEmail: string): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims/${id}/handover`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ handoverNotes, adminEmail }),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
+      const err = await parseJsonResponse(res);
       throw new Error(err.error || 'Failed to confirm physical handover');
     }
     return await res.json();
@@ -210,7 +249,7 @@ export const apiClient = {
   ): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims/${id}/verify-and-share`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ finderEmail, isCorrect, sharePhone, shareEmail, notes }),
     });
     if (!res.ok) {
@@ -229,7 +268,7 @@ export const apiClient = {
   ): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims/${id}/claimant-share-contact`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ claimantEmail, shareContact, sharePhone, shareEmail }),
     });
     if (!res.ok) {
@@ -242,7 +281,7 @@ export const apiClient = {
   async confirmReceived(id: number, ownerEmail: string): Promise<Claim> {
     const res = await fetch(`${API_BASE}/claims/${id}/confirm-received`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ ownerEmail }),
     });
     if (!res.ok) {
@@ -254,9 +293,11 @@ export const apiClient = {
 
   // Notifications API
   async getNotifications(email: string): Promise<Notification[]> {
-    if (!email) return [];
+    if (!email || !getAuthToken()) return [];
     try {
-      const res = await fetch(`${API_BASE}/notifications?email=${encodeURIComponent(email)}`);
+      const res = await fetch(`${API_BASE}/notifications?email=${encodeURIComponent(email)}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch notifications:', err);
@@ -265,8 +306,12 @@ export const apiClient = {
   },
 
   async markNotificationRead(id: number): Promise<boolean> {
+    if (!getAuthToken()) return false;
     try {
-      const res = await fetch(`${API_BASE}/notifications/${id}/read`, { method: 'POST' });
+      const res = await fetch(`${API_BASE}/notifications/${id}/read`, {
+        method: 'POST',
+        headers: buildHeaders(),
+      });
       return res.ok;
     } catch {
       return false;
@@ -274,8 +319,12 @@ export const apiClient = {
   },
 
   async markAllNotificationsRead(email: string): Promise<boolean> {
+    if (!getAuthToken()) return false;
     try {
-      const res = await fetch(`${API_BASE}/notifications/read-all?email=${encodeURIComponent(email)}`, { method: 'POST' });
+      const res = await fetch(`${API_BASE}/notifications/read-all?email=${encodeURIComponent(email)}`, {
+        method: 'POST',
+        headers: buildHeaders(),
+      });
       return res.ok;
     } catch {
       return false;
@@ -283,8 +332,12 @@ export const apiClient = {
   },
 
   async clearNotifications(email: string): Promise<boolean> {
+    if (!getAuthToken()) return false;
     try {
-      const res = await fetch(`${API_BASE}/notifications?email=${encodeURIComponent(email)}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/notifications?email=${encodeURIComponent(email)}`, {
+        method: 'DELETE',
+        headers: buildHeaders(),
+      });
       return res.ok;
     } catch {
       return false;
@@ -294,7 +347,9 @@ export const apiClient = {
   // Admin Overview & Audit Logs
   async getAdminOverview(): Promise<AdminOverview> {
     try {
-      const res = await fetch(`${API_BASE}/admin/overview`);
+      const res = await fetch(`${API_BASE}/admin/overview`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch admin overview:', err);
@@ -312,7 +367,9 @@ export const apiClient = {
 
   async getAuditLogs(): Promise<AuditLog[]> {
     try {
-      const res = await fetch(`${API_BASE}/admin/audit-logs`);
+      const res = await fetch(`${API_BASE}/admin/audit-logs`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch audit logs:', err);
@@ -323,7 +380,9 @@ export const apiClient = {
   // DAA Real Algorithm Benchmarks
   async getDAASearchBenchmark(q: string = 'library'): Promise<DAASearchBenchmark | null> {
     try {
-      const res = await fetch(`${API_BASE}/daa/search-benchmark?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`${API_BASE}/daa/search-benchmark?q=${encodeURIComponent(q)}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch search benchmark:', err);
@@ -333,7 +392,9 @@ export const apiClient = {
 
   async getDAAMergeSort(sortBy: string = 'date'): Promise<DAAMergeSortResult | null> {
     try {
-      const res = await fetch(`${API_BASE}/daa/merge-sort?sortBy=${encodeURIComponent(sortBy)}`);
+      const res = await fetch(`${API_BASE}/daa/merge-sort?sortBy=${encodeURIComponent(sortBy)}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch merge sort demo:', err);
@@ -343,7 +404,9 @@ export const apiClient = {
 
   async getDAALcsCompare(textA: string, textB: string): Promise<DAALcsResult | null> {
     try {
-      const res = await fetch(`${API_BASE}/daa/lcs-compare?textA=${encodeURIComponent(textA)}&textB=${encodeURIComponent(textB)}`);
+      const res = await fetch(`${API_BASE}/daa/lcs-compare?textA=${encodeURIComponent(textA)}&textB=${encodeURIComponent(textB)}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch LCS comparison:', err);
@@ -353,7 +416,9 @@ export const apiClient = {
 
   async getDAABipartiteMatching(threshold: number = 0.40): Promise<DAABipartiteResult | null> {
     try {
-      const res = await fetch(`${API_BASE}/daa/bipartite-matching?threshold=${threshold}`);
+      const res = await fetch(`${API_BASE}/daa/bipartite-matching?threshold=${threshold}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch bipartite matching:', err);
@@ -363,7 +428,9 @@ export const apiClient = {
 
   async getDAAGreedyMatching(threshold: number = 0.40): Promise<DAAGreedyResult | null> {
     try {
-      const res = await fetch(`${API_BASE}/daa/greedy-matching?threshold=${threshold}`);
+      const res = await fetch(`${API_BASE}/daa/greedy-matching?threshold=${threshold}`, {
+        headers: buildHeaders(),
+      });
       if (res.ok) return await res.json();
     } catch (err) {
       console.warn('Failed to fetch greedy matching:', err);

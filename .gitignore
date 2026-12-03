@@ -12,3 +12,12 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local persistent database files & environment secrets
+backend/data/
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+.env
+.env.local

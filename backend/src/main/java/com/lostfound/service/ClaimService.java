@@ -6,6 +6,7 @@ import com.lostfound.model.Item;
 import com.lostfound.model.Notification;
 import com.lostfound.model.User;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -22,6 +23,7 @@ public class ClaimService {
         this.lostFoundService = lostFoundService;
     }
 
+    @Transactional
     public synchronized Claim submitClaim(Claim claim) {
         if (claim == null || claim.getItemId() <= 0 || claim.getClaimantEmail() == null) {
             throw new IllegalArgumentException("Invalid claim: Item ID and claimant email required");
@@ -82,6 +84,7 @@ public class ClaimService {
 
         // Update item status to indicate pending ownership verification
         item.setStatus("CLAIM_PENDING");
+        storage.addItem(item);
         storage.recordAudit(claim.getClaimantEmail(), "CLAIM_SUBMITTED", "CLAIM", claimId,
                 "Submitted claim with proof details for Item #" + item.getId() + " (" + item.getName() + ")" +
                 " - Auto Verification: " + claim.getAutoVerificationResult() + " (" + claim.getVerificationScore() + "%)");
@@ -271,6 +274,7 @@ public class ClaimService {
         return copy;
     }
 
+    @Transactional
     public synchronized Claim reviewClaim(int claimId, String decision, String adminNotes, String adminEmail) {
         Claim claim = storage.getClaimById(claimId);
         if (claim == null) {
@@ -291,7 +295,9 @@ public class ClaimService {
             claim.setStatus("APPROVED");
             if (item != null) {
                 item.setStatus("CLAIM_PENDING"); // Awaiting physical pickup/handover
+                storage.addItem(item);
             }
+            storage.addClaim(claim);
             storage.recordAudit(adminEmail, "CLAIM_APPROVED", "CLAIM", claimId,
                     "Approved claim #" + claimId + ". Reason: " + claim.getAdminNotes());
         } else if ("REJECTED".equalsIgnoreCase(decision)) {
@@ -301,7 +307,9 @@ public class ClaimService {
                     .anyMatch(c -> c.getId() != claimId && c.getItemId() == claim.getItemId() && "PENDING".equalsIgnoreCase(c.getStatus()));
             if (item != null && !otherPending && !"RETURNED".equalsIgnoreCase(item.getStatus())) {
                 item.setStatus("OPEN");
+                storage.addItem(item);
             }
+            storage.addClaim(claim);
             storage.recordAudit(adminEmail, "CLAIM_REJECTED", "CLAIM", claimId,
                     "Rejected claim #" + claimId + ". Reason: " + claim.getAdminNotes());
         } else {
@@ -312,6 +320,7 @@ public class ClaimService {
         return claim;
     }
 
+    @Transactional
     public synchronized Claim confirmHandover(int claimId, String handoverNotes, String adminEmail) {
         Claim claim = storage.getClaimById(claimId);
         if (claim == null) {
@@ -328,11 +337,13 @@ public class ClaimService {
         if (handoverNotes != null && !handoverNotes.trim().isEmpty()) {
             claim.setAdminNotes((claim.getAdminNotes() != null ? claim.getAdminNotes() + " | " : "") + handoverNotes);
         }
+        storage.addClaim(claim);
 
         // Close the claimed item
         Item item = storage.getItemById(claim.getItemId());
         if (item != null) {
             item.setStatus("RETURNED");
+            storage.addItem(item);
             removeAssociatedLostEntry(claim, item, adminEmail);
         }
 
@@ -346,10 +357,12 @@ public class ClaimService {
         return claim;
     }
 
+    @Transactional
     public synchronized Claim acceptClaimByFinder(int claimId, String finderEmail, String notes) {
         return verifyAndShareByFinder(claimId, finderEmail, true, true, true, notes);
     }
 
+    @Transactional
     public synchronized Claim verifyAndShareByFinder(int claimId, String finderEmail, boolean isCorrect,
                                                      boolean sharePhone, boolean shareEmail, String notes) {
         Claim claim = storage.getClaimById(claimId);
@@ -368,12 +381,14 @@ public class ClaimService {
             claim.setStatus("REJECTED");
             claim.setFinderVerified(false);
             claim.setAdminNotes(notes != null && !notes.trim().isEmpty() ? notes.trim() : "Rejected by finder: Proof does not match.");
+            storage.addClaim(claim);
 
             // Check if there are other pending claims
             boolean otherPending = storage.getAllClaims().stream()
                     .anyMatch(c -> c.getId() != claimId && c.getItemId() == claim.getItemId() && "PENDING".equalsIgnoreCase(c.getStatus()));
             if (!otherPending && !"RETURNED".equalsIgnoreCase(item.getStatus())) {
                 item.setStatus("OPEN");
+                storage.addItem(item);
             }
 
             // Notify Claimant of rejection
@@ -422,8 +437,10 @@ public class ClaimService {
         claim.setFinderSharePhone(sharePhone);
         claim.setFinderShareEmail(shareEmail);
         claim.setAdminNotes(notes != null && !notes.trim().isEmpty() ? notes.trim() : "Verified correct by finder. Contacts ready.");
+        storage.addClaim(claim);
 
         item.setStatus("CLAIM_PENDING");
+        storage.addItem(item);
 
         // 1. Send notification to Claimant prompting for their contact sharing preference
         Notification claimantNotif = new Notification(
@@ -468,6 +485,7 @@ public class ClaimService {
         return claim;
     }
 
+    @Transactional
     public synchronized Claim claimantShareContact(int claimId, String claimantEmail,
                                                    boolean shareContact, boolean sharePhone, boolean shareEmail) {
         Claim claim = storage.getClaimById(claimId);
@@ -482,6 +500,7 @@ public class ClaimService {
         String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         claim.setClaimantSharePhone(shareContact && sharePhone);
         claim.setClaimantShareEmail(shareContact && shareEmail);
+        storage.addClaim(claim);
 
         String finderEmail = claim.getFinderEmail() != null ? claim.getFinderEmail() : item.getReporterEmail();
         String finderName = claim.getFinderName() != null ? claim.getFinderName() : (item.getReporterName() != null ? item.getReporterName() : "Finder");
@@ -538,6 +557,7 @@ public class ClaimService {
         return claim;
     }
 
+    @Transactional
     public synchronized Claim confirmReceivedByOwner(int claimId, String ownerEmail) {
         Claim claim = storage.getClaimById(claimId);
         if (claim == null) {
@@ -551,9 +571,11 @@ public class ClaimService {
         String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         claim.setStatus("RETURNED_HANDED_OVER");
         claim.setResolvedAt(now);
+        storage.addClaim(claim);
 
         // Mark item as returned
         item.setStatus("RETURNED");
+        storage.addItem(item);
 
         // Automatically remove the lost entry of this item
         removeAssociatedLostEntry(claim, item, ownerEmail);

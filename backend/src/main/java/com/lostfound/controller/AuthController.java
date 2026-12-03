@@ -1,6 +1,7 @@
 package com.lostfound.controller;
 
 import com.lostfound.model.User;
+import com.lostfound.security.JwtService;
 import com.lostfound.service.LostFoundService;
 import com.lostfound.service.StorageService;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +15,12 @@ import java.util.Map;
 public class AuthController {
     private final LostFoundService service;
     private final StorageService storage;
+    private final JwtService jwtService;
 
-    public AuthController(LostFoundService service, StorageService storage) {
+    public AuthController(LostFoundService service, StorageService storage, JwtService jwtService) {
         this.service = service;
         this.storage = storage;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
@@ -26,18 +29,24 @@ public class AuthController {
         String email = payload.get("email");
         String password = payload.get("password");
 
-        if (username == null || email == null || password == null) {
+        if (username == null || username.trim().isEmpty()
+                || email == null || email.trim().isEmpty()
+                || password == null || password.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Username, email, and password required"));
         }
+        if (password.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters long"));
+        }
 
-        boolean success = service.registerUser(username, email, password);
+        boolean success = service.registerUser(username.trim(), email.trim(), password);
         if (!success) {
             return ResponseEntity.badRequest().body(Map.of("error", "Email already registered"));
         }
 
-        User user = storage.getUserByEmail(email);
+        User user = storage.getUserByEmail(email.trim());
         Map<String, Object> resp = new HashMap<>();
         resp.put("success", true);
+        resp.put("token", jwtService.generateToken(user));
         resp.put("user", Map.of(
             "id", user.getId(),
             "username", user.getUsername(),
@@ -52,13 +61,18 @@ public class AuthController {
         String email = payload.get("email");
         String password = payload.get("password");
 
-        User user = service.loginUser(email, password);
+        if (email == null || email.trim().isEmpty() || password == null || password.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email and password required"));
+        }
+
+        User user = service.loginUser(email.trim(), password);
         if (user == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid email or password"));
         }
 
         Map<String, Object> resp = new HashMap<>();
         resp.put("success", true);
+        resp.put("token", jwtService.generateToken(user));
         resp.put("user", Map.of(
             "id", user.getId(),
             "username", user.getUsername(),

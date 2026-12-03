@@ -5,7 +5,7 @@ import { apiClient } from '../api/client';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (user: { email: string; name: string; role: 'STUDENT' | 'ADMIN' }) => void;
+  onSuccess: (user: { email: string; name: string; role: 'STUDENT' | 'ADMIN'; token?: string }) => void;
   initialMode?: 'login' | 'register';
 }
 
@@ -66,6 +66,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               email: res.user.email,
               name: res.user.username || name,
               role: res.user.role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
+              token: res.token,
             });
             onClose();
           }, 1000);
@@ -81,6 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               email: res.user.email,
               name: res.user.username || res.user.email.split('@')[0],
               role: res.user.role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
+              token: res.token,
             });
             onClose();
           }, 800);

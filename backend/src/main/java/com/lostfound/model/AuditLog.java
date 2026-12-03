@@ -1,12 +1,36 @@
 package com.lostfound.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "audit_logs",
+    indexes = {
+        @Index(name = "idx_audit_actor", columnList = "actor_email")
+    }
+)
 public class AuditLog {
+    @Id
+    @Column(nullable = false)
     private int id;
+
+    @Column(name = "actor_email", nullable = false, length = 190)
     private String actorEmail;
+
+    @Column(nullable = false, length = 64)
     private String action; // REPORT_CREATED, CLAIM_SUBMITTED, CLAIM_APPROVED, CLAIM_REJECTED, ITEM_HANDED_OVER, REPORT_DELETED
+
+    @Column(name = "target_type", nullable = false, length = 40)
     private String targetType; // ITEM, CLAIM
+
+    @Column(name = "target_id", nullable = false)
     private int targetId;
+
+    @Lob
+    @Column
     private String details;
+
+    @Column(name = "event_timestamp", nullable = false, length = 64)
     private String timestamp;
 
     public AuditLog() {}

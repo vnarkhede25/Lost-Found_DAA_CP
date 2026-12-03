@@ -1,37 +1,101 @@
 package com.lostfound.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "claims",
+    indexes = {
+        @Index(name = "idx_claims_item_id", columnList = "item_id"),
+        @Index(name = "idx_claims_claimant_email", columnList = "claimant_email"),
+        @Index(name = "idx_claims_status", columnList = "status")
+    }
+)
 public class Claim {
+    @Id
+    @Column(nullable = false)
     private int id;
+
+    @Column(name = "item_id", nullable = false)
     private int itemId;
+
+    @Column(name = "matched_item_id")
     private Integer matchedItemId; // Optional related report (e.g. lost report linking to found item)
+
+    @Column(name = "claimant_email", nullable = false, length = 190)
     private String claimantEmail;
+
+    @Column(name = "claimant_name", length = 120)
     private String claimantName;
+
+    @Column(name = "contact_phone", length = 40)
     private String contactPhone;
+
+    @Lob
+    @Column(name = "description_proof")
     private String descriptionProof; // Secret identifying marks, serial numbers, wallpapers, contents
+
+    @Lob
+    @Column(name = "proof_photo_url")
     private String proofPhotoUrl;
+
+    @Column(nullable = false, length = 40)
     private String status; // PENDING, APPROVED, REJECTED, RETURNED_HANDED_OVER
+
+    @Lob
+    @Column(name = "admin_notes")
     private String adminNotes; // Stated reason for approval or rejection
+
+    @Column(name = "admin_email", length = 190)
     private String adminEmail;
+
+    @Column(name = "created_at", length = 64)
     private String createdAt;
+
+    @Column(name = "resolved_at", length = 64)
     private String resolvedAt;
 
     // Contact details shared upon approval
+    @Column(name = "finder_name", length = 120)
     private String finderName;
+
+    @Column(name = "finder_email", length = 190)
     private String finderEmail;
+
+    @Column(name = "finder_phone", length = 40)
     private String finderPhone;
+
+    @Column(name = "finder_verified", nullable = false)
     private boolean finderVerified = false;
+
+    @Column(name = "finder_share_phone", nullable = false)
     private boolean finderSharePhone = false;
+
+    @Column(name = "finder_share_email", nullable = false)
     private boolean finderShareEmail = false;
+
+    @Column(name = "claimant_share_phone", nullable = false)
     private boolean claimantSharePhone = false;
+
+    @Column(name = "claimant_share_email", nullable = false)
     private boolean claimantShareEmail = false;
 
     // Automated Ownership Verification (DAA LCS & Token Matching)
+    @Column(name = "verification_score", nullable = false)
     private int verificationScore = 0; // 0 to 100 confidence %
+
+    @Column(name = "auto_verification_result", length = 64)
     private String autoVerificationResult; // "HIGH_CONFIDENCE", "MODERATE_MATCH", "LOW_MATCH", "PHYSICAL_VERIFICATION_REQUIRED"
+
+    @Lob
+    @Column(name = "verification_details")
     private String verificationDetails; // Explanatory breakdown of algorithm matching
 
     // Attached item snapshots for UI convenience
+    @Transient
     private Item item;
+
+    @Transient
     private Item matchedItem;
 
     public Claim() {

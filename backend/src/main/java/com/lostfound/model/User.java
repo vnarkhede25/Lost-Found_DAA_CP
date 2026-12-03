@@ -1,11 +1,35 @@
 package com.lostfound.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "users",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_users_email", columnNames = "email")
+    },
+    indexes = {
+        @Index(name = "idx_users_email", columnList = "email")
+    }
+)
 public class User {
+    @Id
+    @Column(nullable = false)
     private int id;
+
+    @Column(nullable = false, length = 120)
     private String username;
+
+    @Column(nullable = false, unique = true, length = 190)
     private String email;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(nullable = false, length = 120)
     private String password;
-    private String role; // "USER", "ADMIN"
+
+    @Column(nullable = false, length = 30)
+    private String role; // "USER", "STUDENT", "ADMIN"
 
     public User() {}
 

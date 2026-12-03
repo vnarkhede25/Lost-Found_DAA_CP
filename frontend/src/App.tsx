@@ -17,7 +17,13 @@ import { NotificationPopup } from './components/NotificationPopup';
 const getStoredAuth = () => {
   try {
     const raw = localStorage.getItem('lostfound_auth');
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.email && parsed.token) {
+        return parsed;
+      }
+      localStorage.removeItem('lostfound_auth');
+    }
   } catch {
     // ignore corrupted item
   }
@@ -68,7 +74,9 @@ export const App: React.FC = () => {
   const [pendingClaimsCount, setPendingClaimsCount] = useState(0);
 
   const refreshAllData = useCallback(async () => {
-    const activeViewer = currentUser || getStoredAuth()?.email || undefined;
+    const storedAuth = getStoredAuth();
+    const activeViewer = currentUser || storedAuth?.email || undefined;
+    const hasToken = !!storedAuth?.token;
     try {
       const [fetchedItems, fetchedAllItems, fetchedMatches, claims] = await Promise.all([
         apiClient.getItems({
@@ -81,7 +89,7 @@ export const App: React.FC = () => {
         }),
         apiClient.getItems({ viewerEmail: activeViewer }),
         apiClient.getMatches(activeViewer),
-        apiClient.getAllClaims('PENDING', activeViewer)
+        hasToken ? apiClient.getAllClaims('PENDING', activeViewer) : Promise.resolve([])
       ]);
       setItems(fetchedItems);
       setAllItems(fetchedAllItems);
@@ -207,7 +215,7 @@ export const App: React.FC = () => {
     setAuthModalOpen(true);
   };
 
-  const handleAuthSuccess = (user: { email: string; name: string; role: 'STUDENT' | 'ADMIN' }) => {
+  const handleAuthSuccess = (user: { email: string; name: string; role: 'STUDENT' | 'ADMIN'; token?: string }) => {
     setCurrentUser(user.email);
     setCurrentUserName(user.name);
     setUserRole(user.role);

@@ -1,25 +1,70 @@
 package com.lostfound.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "items",
+    indexes = {
+        @Index(name = "idx_items_type_status", columnList = "item_type, status"),
+        @Index(name = "idx_items_reporter_email", columnList = "reporter_email")
+    }
+)
 public class Item {
+    @Id
+    @Column(nullable = false)
     private int id;
+
+    @Column(name = "item_type", nullable = false, length = 20)
     private String type;           // "LOST" or "FOUND"
+
+    @Column(nullable = false, length = 200)
     private String name;
+
+    @Column(nullable = false, length = 100)
     private String category;       // "Electronics", "IDs & Cards", "Bags & Wallets", "Keys", "Accessories", "Books & Stationery", "Other"
+
+    @Lob
+    @Column
     private String description;
+
+    @Column(nullable = false, length = 255)
     private String location;
+
+    @Column(name = "reported_date", nullable = false, length = 32)
     private String date;           // "YYYY-MM-DD"
+
+    @Column(name = "reporter_email", length = 190)
     private String reporterEmail;
+
+    @Column(name = "reporter_name", length = 120)
     private String reporterName;
-    private String status;         // "OPEN", "MATCHED", "RESOLVED"
+
+    @Column(nullable = false, length = 40)
+    private String status;         // "OPEN", "CLAIM_PENDING", "MATCHED", "RETURNED", "RESOLVED", "CLOSED"
+
+    @Lob
+    @Column(name = "photo_url")
     private String photoUrl;
+
     private double latitude;
     private double longitude;
+
+    @Column(name = "contact_phone", length = 40)
     private String contactPhone;
+
+    @Column(length = 100)
     private String reward;
+
+    @Column(name = "priority_score")
     private double priorityScore;
 
     // Ownership Verification Configuration
+    @Column(name = "verification_mode", length = 40)
     private String verificationMode; // "SECRET_CHALLENGE" or "PHYSICAL_INSPECTION"
+
+    @Lob
+    @Column(name = "private_verification_details")
     private String privateVerificationDetails; // Secret details kept private from public listings
 
     public Item() {

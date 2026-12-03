@@ -1,8 +1,10 @@
 package com.lostfound.controller;
 
 import com.lostfound.model.Notification;
+import com.lostfound.security.AuthUtil;
 import com.lostfound.service.StorageService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,8 +20,13 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Notification>> getNotifications(@RequestParam String email) {
-        return ResponseEntity.ok(storage.getNotificationsByEmail(email));
+    public ResponseEntity<?> getNotifications(@RequestParam(required = false) String email, Authentication authentication) {
+        String authEmail = AuthUtil.resolveEmail(authentication);
+        if (authEmail == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+        String target = (AuthUtil.isAdmin(authentication) && email != null && !email.isBlank()) ? email : authEmail;
+        return ResponseEntity.ok(storage.getNotificationsByEmail(target));
     }
 
     @PostMapping("/{id}/read")
@@ -29,14 +36,24 @@ public class NotificationController {
     }
 
     @PostMapping("/read-all")
-    public ResponseEntity<?> markAllAsRead(@RequestParam String email) {
-        storage.markAllNotificationsAsRead(email);
+    public ResponseEntity<?> markAllAsRead(@RequestParam(required = false) String email, Authentication authentication) {
+        String authEmail = AuthUtil.resolveEmail(authentication);
+        if (authEmail == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+        String target = (AuthUtil.isAdmin(authentication) && email != null && !email.isBlank()) ? email : authEmail;
+        storage.markAllNotificationsAsRead(target);
         return ResponseEntity.ok(Map.of("success", true));
     }
 
     @DeleteMapping
-    public ResponseEntity<?> clearNotifications(@RequestParam String email) {
-        storage.clearNotifications(email);
+    public ResponseEntity<?> clearNotifications(@RequestParam(required = false) String email, Authentication authentication) {
+        String authEmail = AuthUtil.resolveEmail(authentication);
+        if (authEmail == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+        String target = (AuthUtil.isAdmin(authentication) && email != null && !email.isBlank()) ? email : authEmail;
+        storage.clearNotifications(target);
         return ResponseEntity.ok(Map.of("success", true));
     }
 }

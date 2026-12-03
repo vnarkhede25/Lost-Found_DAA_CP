@@ -6,6 +6,7 @@ import com.lostfound.ds.Trie;
 import com.lostfound.model.*;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -91,6 +92,7 @@ public class LostFoundService {
     }
 
     // Item Operations
+    @Transactional
     public Item reportItem(Item item) {
         if (item.getId() == 0) {
             item.setId(storage.getNextItemId());
@@ -139,6 +141,7 @@ public class LostFoundService {
 
         storage.recordAudit(actorEmail, "REPORT_UPDATED", "ITEM", item.getId(),
                 "Updated details for Item #" + item.getId());
+        storage.addItem(existing);
         rebuildAllIndexes();
         return true;
     }
@@ -147,6 +150,7 @@ public class LostFoundService {
         Item item = storage.getItemById(id);
         if (item != null) {
             item.setStatus(status);
+            storage.addItem(item);
             rebuildAllIndexes();
             return true;
         }
@@ -154,12 +158,26 @@ public class LostFoundService {
     }
 
     public boolean deleteItem(int id) {
+        return deleteItem(id, null);
+    }
+
+    public boolean deleteItem(int id, String actorEmail) {
         Item item = storage.getItemById(id);
         if (item == null) return false;
 
+        if (actorEmail != null && !actorEmail.isBlank()) {
+            User actor = storage.getUserByEmail(actorEmail);
+            boolean isAdmin = actor != null && "ADMIN".equalsIgnoreCase(actor.getRole());
+            boolean isOwner = item.getReporterEmail() != null && item.getReporterEmail().equalsIgnoreCase(actorEmail);
+            if (!isAdmin && !isOwner) {
+                throw new SecurityException("Unauthorized: You can only delete your own reports");
+            }
+        }
+
         boolean removed = storage.deleteItem(id);
         if (removed) {
-            storage.recordAudit("system", "REPORT_DELETED", "ITEM", id,
+            storage.recordAudit(actorEmail != null && !actorEmail.isBlank() ? actorEmail : "system",
+                    "REPORT_DELETED", "ITEM", id,
                     "Deleted report #" + id + " (" + item.getName() + ")");
             rebuildAllIndexes();
         }
@@ -179,6 +197,7 @@ public class LostFoundService {
         }
 
         item.setStatus("CLOSED");
+        storage.addItem(item);
         storage.recordAudit(actorEmail, "REPORT_WITHDRAWN", "ITEM", id,
                 "Withdrawn report #" + id + " by " + actorEmail);
         rebuildAllIndexes();
@@ -190,6 +209,7 @@ public class LostFoundService {
         if (item == null) return false;
         item.setFlaggedSuspicious(true);
         item.setFlagReason(reason);
+        storage.addItem(item);
         storage.recordAudit(reporterEmail, "ITEM_FLAGGED_SUSPICIOUS", "ITEM", id,
                 "Student flagged listing as suspicious. Reason: " + reason);
         return true;

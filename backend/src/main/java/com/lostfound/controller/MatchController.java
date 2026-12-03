@@ -1,8 +1,10 @@
 package com.lostfound.controller;
 
 import com.lostfound.model.Match;
+import com.lostfound.security.AuthUtil;
 import com.lostfound.service.LostFoundService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,13 +20,19 @@ public class MatchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Match>> getAllMatches(@RequestParam(required = false) String viewerEmail) {
-        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.findMatches(), viewerEmail));
+    public ResponseEntity<List<Match>> getAllMatches(@RequestParam(required = false) String viewerEmail,
+                                                     Authentication authentication) {
+        String verifiedViewer = AuthUtil.resolveEmail(authentication);
+        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.findMatches(), verifiedViewer));
     }
 
     @GetMapping("/user/{email}")
-    public ResponseEntity<List<Match>> getUserMatches(@PathVariable String email) {
-        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.getMatchesForUser(email), email));
+    public ResponseEntity<?> getUserMatches(@PathVariable String email, Authentication authentication) {
+        String verifiedViewer = AuthUtil.resolveEmail(authentication);
+        if (!AuthUtil.isAdmin(authentication) && (verifiedViewer == null || !verifiedViewer.equalsIgnoreCase(email))) {
+            return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+        }
+        return ResponseEntity.ok(service.sanitizeMatchesForViewer(service.getMatchesForUser(email), verifiedViewer));
     }
 
     @PostMapping("/claim")

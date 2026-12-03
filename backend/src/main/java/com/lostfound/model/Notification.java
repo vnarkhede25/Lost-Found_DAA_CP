@@ -1,28 +1,80 @@
 package com.lostfound.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "notifications",
+    indexes = {
+        @Index(name = "idx_notifications_recipient", columnList = "recipient_email")
+    }
+)
 public class Notification {
+    @Id
+    @Column(nullable = false)
     private int id;
+
+    @Column(name = "recipient_email", nullable = false, length = 190)
     private String recipientEmail;
+
+    @Column(nullable = false, length = 255)
     private String title;
+
+    @Lob
+    @Column(nullable = false)
     private String message;
+
+    @Column(name = "notif_type", length = 40)
     private String type; // MATCH_FOUND, CLAIM_REQUESTED, CLAIM_ACCEPTED, ITEM_RETURNED, INFO
+
+    @Column(name = "created_at", length = 64)
     private String createdAt;
+
+    @Column(name = "is_read", nullable = false)
     private boolean read;
+
+    @Column(name = "claim_id")
     private Integer claimId;
+
+    @Column(name = "item_id")
     private Integer itemId;
+
+    @Column(name = "matched_item_id")
     private Integer matchedItemId;
+
+    @Column(name = "contact_name", length = 120)
     private String contactName;
+
+    @Column(name = "contact_email", length = 190)
     private String contactEmail;
+
+    @Column(name = "contact_phone", length = 40)
     private String contactPhone;
+
+    @Column(name = "action_url", length = 255)
     private String actionUrl;
 
     // Interactive verification & contact sharing fields
+    @Column(name = "requires_action", nullable = false)
     private boolean requiresAction = false;
+
+    @Column(name = "action_type", length = 40)
     private String actionType; // "VERIFY_CLAIM", "SHARE_CONTACT", "VIEW_MATCH"
+
+    @Lob
+    @Column(name = "proof_text")
     private String proofText;
+
+    @Column(name = "finder_share_phone", nullable = false)
     private boolean finderSharePhone = false;
+
+    @Column(name = "finder_share_email", nullable = false)
     private boolean finderShareEmail = false;
+
+    @Column(name = "claimant_share_phone", nullable = false)
     private boolean claimantSharePhone = false;
+
+    @Column(name = "claimant_share_email", nullable = false)
     private boolean claimantShareEmail = false;
 
     public Notification() {

@@ -1,13 +1,43 @@
 package com.lostfound.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+
+@Entity
+@Table(
+    name = "matches",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_matches_lost_found", columnNames = {"lost_item_id", "found_item_id"})
+    }
+)
 public class Match {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonIgnore
+    private Long id;
+
+    @Column(name = "lost_item_id", nullable = false)
     private int lostItemId;
+
+    @Column(name = "found_item_id", nullable = false)
     private int foundItemId;
+
+    @Column(nullable = false)
     private double score;           // 0.0 to 1.0 (or percentage 0 to 100%)
+
+    @Column(name = "match_reason", length = 512)
     private String matchReason;     // e.g. "95% title match + matching Electronics category + 2 days apart"
+
+    @Column(name = "date_created", length = 64)
     private String dateCreated;
+
+    @Column(length = 32)
     private String status;          // "POTENTIAL", "CONFIRMED", "REJECTED"
+
+    @Transient
     private Item lostItem;
+
+    @Transient
     private Item foundItem;
 
     public Match() {}

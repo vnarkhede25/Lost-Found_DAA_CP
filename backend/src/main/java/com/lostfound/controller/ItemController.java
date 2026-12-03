@@ -1,8 +1,10 @@
 package com.lostfound.controller;
 
 import com.lostfound.model.Item;
+import com.lostfound.security.AuthUtil;
 import com.lostfound.service.LostFoundService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,7 +27,8 @@ public class ItemController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "date") String sortBy,
-            @RequestParam(required = false) String viewerEmail) {
+            @RequestParam(required = false) String viewerEmail,
+            Authentication authentication) {
 
         List<Item> items = (q != null && !q.trim().isEmpty())
                 ? service.searchItems(q)
@@ -44,20 +47,28 @@ public class ItemController {
         // Apply Merge Sort for supported sorting (date, name, priority)
         items = service.sortItemsUsingMergeSort(items, sortBy);
 
-        return ResponseEntity.ok(service.sanitizeItemsForViewer(items, viewerEmail));
+        String verifiedViewer = AuthUtil.resolveEmail(authentication);
+        return ResponseEntity.ok(service.sanitizeItemsForViewer(items, verifiedViewer));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getItem(@PathVariable int id, @RequestParam(required = false) String viewerEmail) {
+    public ResponseEntity<?> getItem(@PathVariable int id,
+                                     @RequestParam(required = false) String viewerEmail,
+                                     Authentication authentication) {
         Item item = service.getItemById(id);
         if (item == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(service.sanitizeItemForViewer(item, viewerEmail));
+        String verifiedViewer = AuthUtil.resolveEmail(authentication);
+        return ResponseEntity.ok(service.sanitizeItemForViewer(item, verifiedViewer));
     }
 
     @PostMapping
-    public ResponseEntity<Item> createItem(@RequestBody Item item) {
+    public ResponseEntity<Item> createItem(@RequestBody Item item, Authentication authentication) {
+        String verifiedUser = AuthUtil.resolveEmail(authentication);
+        if (verifiedUser != null) {
+            item.setReporterEmail(verifiedUser);
+        }
         Item created = service.reportItem(item);
         return ResponseEntity.ok(created);
     }
@@ -66,10 +77,12 @@ public class ItemController {
     public ResponseEntity<?> updateItem(
             @PathVariable int id,
             @RequestBody Item item,
-            @RequestParam(required = false, defaultValue = "") String actorEmail) {
+            @RequestParam(required = false, defaultValue = "") String actorEmail,
+            Authentication authentication) {
         item.setId(id);
+        String verifiedActor = AuthUtil.resolveEmail(authentication);
         try {
-            boolean updated = service.updateItem(item, actorEmail);
+            boolean updated = service.updateItem(item, verifiedActor != null ? verifiedActor : actorEmail);
             if (!updated) {
                 return ResponseEntity.notFound().build();
             }
@@ -82,9 +95,11 @@ public class ItemController {
     @PostMapping("/{id}/withdraw")
     public ResponseEntity<?> withdrawItem(
             @PathVariable int id,
-            @RequestParam(required = false, defaultValue = "") String actorEmail) {
+            @RequestParam(required = false, defaultValue = "") String actorEmail,
+            Authentication authentication) {
+        String verifiedActor = AuthUtil.resolveEmail(authentication);
         try {
-            boolean withdrawn = service.withdrawItem(id, actorEmail);
+            boolean withdrawn = service.withdrawItem(id, verifiedActor != null ? verifiedActor : actorEmail);
             if (!withdrawn) {
                 return ResponseEntity.notFound().build();
             }
@@ -105,21 +120,28 @@ public class ItemController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteItem(@PathVariable int id) {
-        boolean deleted = service.deleteItem(id);
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<?> deleteItem(@PathVariable int id, Authentication authentication) {
+        String verifiedActor = AuthUtil.resolveEmail(authentication);
+        try {
+            boolean deleted = service.deleteItem(id, verifiedActor);
+            if (!deleted) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(Map.of("success", true, "id", id));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         }
-        return ResponseEntity.ok(Map.of("success", true, "id", id));
     }
 
     @PostMapping("/{id}/flag")
     public ResponseEntity<?> flagItem(
             @PathVariable int id,
             @RequestBody Map<String, String> payload,
-            @RequestParam(required = false, defaultValue = "student@university.edu") String reporterEmail) {
+            @RequestParam(required = false, defaultValue = "student@university.edu") String reporterEmail,
+            Authentication authentication) {
         String reason = payload.getOrDefault("reason", "Suspicious or scam listing flagged by student");
-        boolean flagged = service.flagItemAsSuspicious(id, reason, reporterEmail);
+        String verifiedReporter = AuthUtil.resolveEmail(authentication);
+        boolean flagged = service.flagItemAsSuspicious(id, reason, verifiedReporter != null ? verifiedReporter : reporterEmail);
         if (!flagged) {
             return ResponseEntity.notFound().build();
         }

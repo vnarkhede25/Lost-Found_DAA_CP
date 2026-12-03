@@ -1,8 +1,10 @@
 package com.lostfound.controller;
 
 import com.lostfound.model.Item;
+import com.lostfound.security.AuthUtil;
 import com.lostfound.service.LostFoundService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,8 +19,11 @@ public class SearchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Item>> search(@RequestParam String q, @RequestParam(required = false) String viewerEmail) {
-        return ResponseEntity.ok(service.sanitizeItemsForViewer(service.searchItems(q), viewerEmail));
+    public ResponseEntity<List<Item>> search(@RequestParam String q,
+                                             @RequestParam(required = false) String viewerEmail,
+                                             Authentication authentication) {
+        String verifiedViewer = AuthUtil.resolveEmail(authentication);
+        return ResponseEntity.ok(service.sanitizeItemsForViewer(service.searchItems(q), verifiedViewer));
     }
 
     @GetMapping("/suggestions")
