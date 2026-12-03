@@ -2,9 +2,6 @@ package com.lostfound.service;
 import com.lostfound.daa.GreedyMatching;
 import com.lostfound.daa.LcsDynamicProgramming;
 import com.lostfound.daa.MergeSort;
-import com.lostfound.ds.AVLTree;
-import com.lostfound.ds.BinaryHeap;
-import com.lostfound.ds.QuadTree;
 import com.lostfound.ds.Trie;
 import com.lostfound.model.*;
 import jakarta.annotation.PostConstruct;
@@ -21,11 +18,7 @@ import java.util.stream.Collectors;
 public class LostFoundService {
     private final StorageService storage;
     private final Trie searchTrie = new Trie();
-    private final AVLTree dateTree = new AVLTree("date");
-    private final AVLTree locationTree = new AVLTree("location");
-    private final BinaryHeap priorityHeap = new BinaryHeap();
-    private final QuadTree spatialTree = new QuadTree();
-        // Minimum similarity score for a lost/found pair to be considered a candidate match
+    // Minimum similarity score for a lost/found pair to be considered a candidate match
     private static final double MATCH_THRESHOLD = 0.40;
 
     public LostFoundService(StorageService storage) {
@@ -35,31 +28,15 @@ public class LostFoundService {
     @PostConstruct
     public synchronized void rebuildAllIndexes() {
         searchTrie.clear();
-        dateTree.clear();
-        locationTree.clear();
-        priorityHeap.clear();
-        spatialTree.clear();
 
         List<Item> items = storage.getAllItems();
         for (Item item : items) {
-            // Index in Trie
+            // Index in Trie for fast prefix autocomplete and search
             indexInTrie(item);
 
-            // Index in AVL Trees
-            dateTree.insert(item);
-            locationTree.insert(item);
-
-            // Calculate Priority & Insert in Max-Heap
+            // Calculate priority score for MergeSort ordering
             double pScore = calculatePriorityScore(item);
             item.setPriorityScore(Math.round(pScore * 100.0) / 100.0);
-            PriorityItem pItem = new PriorityItem(item.getId(), pScore, item.getName(), item.getReporterEmail());
-            pItem.setType(item.getType());
-            pItem.setCategory(item.getCategory());
-            pItem.setDate(item.getDate());
-            priorityHeap.insert(pItem);
-
-            // Index in QuadTree
-            spatialTree.insert(item);
         }
 
         // Run automatic matching using Greedy Maximum-Weight Matching
@@ -299,30 +276,7 @@ public class LostFoundService {
         return MergeSort.sort(items, comparator);
     }
 
-    // AVL Tree Operations
-    public List<Item> getItemsByDateRange(String start, String end) {
-        return dateTree.getRange(start, end);
-    }
-
-    public List<Item> getItemsSortedByDate() {
-        return dateTree.getAllSorted();
-    }
-
-    public List<Item> getItemsSortedByLocation() {
-        return locationTree.getAllSorted();
-    }
-
-    // Priority Heap Operations
-    public List<PriorityItem> getTopPriorityItems(int count) {
-        return priorityHeap.getTopK(count);
-    }
-
-    // Spatial Tree Operations
-    public List<Item> findNearby(double x, double y, double radius) {
-        return spatialTree.findNearby(x, y, radius);
-    }
-
-        // Smart Matching using Greedy Maximum-Weight Matching (one-to-one).
+    // Smart Matching using Greedy Maximum-Weight Matching (one-to-one).
     // Pair scores come from calculateMatchScore (LCS + Jaccard + category + location + date).
     public synchronized List<Match> findMatches() {
 
@@ -575,40 +529,6 @@ public class LostFoundService {
             }
         }
         return result;
-    }
-
-    // Analytics & Diagnostics
-    public DSStats getDSStats() {
-        DSStats stats = new DSStats();
-        List<Item> all = storage.getAllItems();
-        stats.setTotalItems(all.size());
-        stats.setLostCount((int) all.stream().filter(i -> "LOST".equalsIgnoreCase(i.getType())).count());
-        stats.setFoundCount((int) all.stream().filter(i -> "FOUND".equalsIgnoreCase(i.getType())).count());
-        stats.setMatchedCount((int) all.stream().filter(i -> "CLAIM_PENDING".equalsIgnoreCase(i.getStatus()) || "MATCHED".equalsIgnoreCase(i.getStatus())).count());
-        stats.setResolvedCount((int) all.stream().filter(i -> "RETURNED".equalsIgnoreCase(i.getStatus()) || "RESOLVED".equalsIgnoreCase(i.getStatus())).count());
-
-        stats.setTrieNodeCount(searchTrie.getNodeCount());
-        stats.setTrieWordsIndexed(searchTrie.getWordCount());
-        stats.setAvlDateTreeNodes(dateTree.getSize());
-        stats.setAvlDateTreeHeight(dateTree.getHeight());
-        stats.setAvlLocationTreeNodes(locationTree.getSize());
-        stats.setAvlLocationTreeHeight(locationTree.getHeight());
-        stats.setPriorityHeapSize(priorityHeap.size());
-
-        PriorityItem top = priorityHeap.peek();
-        stats.setHighestPriorityScore(top != null ? top.getPriorityScore() : 0.0);
-
-        stats.setQuadTreeItemsCount(spatialTree.getTotalCount());
-        stats.setQuadTreeDepth(spatialTree.getMaxDepth());
-
-        Map<String, Integer> catDist = new HashMap<>();
-        for (Item item : all) {
-            String cat = item.getCategory() != null ? item.getCategory() : "Other";
-            catDist.put(cat, catDist.getOrDefault(cat, 0) + 1);
-        }
-        stats.setCategoryDistribution(catDist);
-
-        return stats;
     }
 
     public boolean canViewPrivateDetails(Item item, String viewerEmail) {

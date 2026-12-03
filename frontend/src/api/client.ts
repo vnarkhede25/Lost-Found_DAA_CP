@@ -1,6 +1,5 @@
 import type {
-  Item, Match, Claim, Notification, AuditLog, AdminOverview,
-  DAASearchBenchmark, DAAMergeSortResult, DAALcsResult, DAABipartiteResult, DAAGreedyResult
+  Item, Match, Claim, Notification, AuditLog, AdminOverview
 } from '../types';
 
 const API_BASE = '/api';
@@ -318,56 +317,5 @@ export const apiClient = {
       console.warn('Failed to fetch audit logs:', err);
     }
     return [];
-  },
-
-  // DAA Real Algorithm Benchmarks
-  async getDAASearchBenchmark(q: string = 'library'): Promise<DAASearchBenchmark | null> {
-    try {
-      const res = await fetch(`${API_BASE}/daa/search-benchmark?q=${encodeURIComponent(q)}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch search benchmark:', err);
-    }
-    return null;
-  },
-
-  async getDAAMergeSort(sortBy: string = 'date'): Promise<DAAMergeSortResult | null> {
-    try {
-      const res = await fetch(`${API_BASE}/daa/merge-sort?sortBy=${encodeURIComponent(sortBy)}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch merge sort demo:', err);
-    }
-    return null;
-  },
-
-  async getDAALcsCompare(textA: string, textB: string): Promise<DAALcsResult | null> {
-    try {
-      const res = await fetch(`${API_BASE}/daa/lcs-compare?textA=${encodeURIComponent(textA)}&textB=${encodeURIComponent(textB)}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch LCS comparison:', err);
-    }
-    return null;
-  },
-
-  async getDAABipartiteMatching(threshold: number = 0.40): Promise<DAABipartiteResult | null> {
-    try {
-      const res = await fetch(`${API_BASE}/daa/bipartite-matching?threshold=${threshold}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch bipartite matching:', err);
-    }
-    return null;
-  },
-
-  async getDAAGreedyMatching(threshold: number = 0.40): Promise<DAAGreedyResult | null> {
-    try {
-      const res = await fetch(`${API_BASE}/daa/greedy-matching?threshold=${threshold}`);
-      if (res.ok) return await res.json();
-    } catch (err) {
-      console.warn('Failed to fetch greedy matching:', err);
-    }
-    return null;
   },
 };
