@@ -1,7 +1,10 @@
 package com.lostfound.service;
-
+import com.lostfound.daa.GreedyMatching;
 import com.lostfound.daa.LcsDynamicProgramming;
 import com.lostfound.daa.MergeSort;
+import com.lostfound.ds.AVLTree;
+import com.lostfound.ds.BinaryHeap;
+import com.lostfound.ds.QuadTree;
 import com.lostfound.ds.Trie;
 import com.lostfound.model.*;
 import jakarta.annotation.PostConstruct;
@@ -18,6 +21,12 @@ import java.util.stream.Collectors;
 public class LostFoundService {
     private final StorageService storage;
     private final Trie searchTrie = new Trie();
+    private final AVLTree dateTree = new AVLTree("date");
+    private final AVLTree locationTree = new AVLTree("location");
+    private final BinaryHeap priorityHeap = new BinaryHeap();
+    private final QuadTree spatialTree = new QuadTree();
+        // Minimum similarity score for a lost/found pair to be considered a candidate match
+    private static final double MATCH_THRESHOLD = 0.40;
 
     public LostFoundService(StorageService storage) {
         this.storage = storage;
@@ -26,18 +35,34 @@ public class LostFoundService {
     @PostConstruct
     public synchronized void rebuildAllIndexes() {
         searchTrie.clear();
+        dateTree.clear();
+        locationTree.clear();
+        priorityHeap.clear();
+        spatialTree.clear();
 
         List<Item> items = storage.getAllItems();
         for (Item item : items) {
-            // Index in Trie for fast prefix autocomplete and search
+            // Index in Trie
             indexInTrie(item);
 
-            // Calculate priority score for MergeSort ordering
+            // Index in AVL Trees
+            dateTree.insert(item);
+            locationTree.insert(item);
+
+            // Calculate Priority & Insert in Max-Heap
             double pScore = calculatePriorityScore(item);
             item.setPriorityScore(Math.round(pScore * 100.0) / 100.0);
+            PriorityItem pItem = new PriorityItem(item.getId(), pScore, item.getName(), item.getReporterEmail());
+            pItem.setType(item.getType());
+            pItem.setCategory(item.getCategory());
+            pItem.setDate(item.getDate());
+            priorityHeap.insert(pItem);
+
+            // Index in QuadTree
+            spatialTree.insert(item);
         }
 
-        // Run auto-matching using LCS Dynamic Programming
+        // Run automatic matching using Greedy Maximum-Weight Matching
         findMatches();
     }
 
@@ -274,10 +299,36 @@ public class LostFoundService {
         return MergeSort.sort(items, comparator);
     }
 
-    // Smart Matching Algorithms using LCS Dynamic Programming
+    // AVL Tree Operations
+    public List<Item> getItemsByDateRange(String start, String end) {
+        return dateTree.getRange(start, end);
+    }
+
+    public List<Item> getItemsSortedByDate() {
+        return dateTree.getAllSorted();
+    }
+
+    public List<Item> getItemsSortedByLocation() {
+        return locationTree.getAllSorted();
+    }
+
+    // Priority Heap Operations
+    public List<PriorityItem> getTopPriorityItems(int count) {
+        return priorityHeap.getTopK(count);
+    }
+
+    // Spatial Tree Operations
+    public List<Item> findNearby(double x, double y, double radius) {
+        return spatialTree.findNearby(x, y, radius);
+    }
+
+        // Smart Matching using Greedy Maximum-Weight Matching (one-to-one).
+    // Pair scores come from calculateMatchScore (LCS + Jaccard + category + location + date).
     public synchronized List<Match> findMatches() {
+
         List<Item> all = storage.getAllItems();
-        // Only active, unresolved reports participate in active matching
+
+        // Separate active Lost and Found reports
         List<Item> lostList = all.stream()
                 .filter(i -> "LOST".equalsIgnoreCase(i.getType()) &&
                         !"RETURNED".equalsIgnoreCase(i.getStatus()) &&
@@ -290,47 +341,70 @@ public class LostFoundService {
                         !"CLOSED".equalsIgnoreCase(i.getStatus()))
                 .collect(Collectors.toList());
 
+        // Greedy selection: highest-scoring non-conflicting pairs first
+        GreedyMatching.MatchingResult result = GreedyMatching.computeGreedyMatching(
+                lostList,
+                foundList,
+                MATCH_THRESHOLD,
+                this::calculateMatchScore
+        );
+
+        // Selected pairs are already in descending score order (greedy iterates a sorted list)
         List<Match> generatedMatches = new ArrayList<>();
 
-        for (Item lost : lostList) {
-            for (Item found : foundList) {
-                double score = calculateMatchScore(lost, found);
-                if (score >= 0.40) { // Reasonable candidate threshold
-                    Match m = new Match(lost.getId(), found.getId(), Math.round(score * 100.0) / 100.0, LocalDate.now().toString());
-                    m.setLostItem(lost);
-                    m.setFoundItem(found);
-                    m.setMatchReason(generateMatchReason(lost, found, score));
-                    generatedMatches.add(m);
+        for (GreedyMatching.CandidatePair pair : result.getMatchedPairs()) {
 
-                    // Notify the lost item reporter that an item matching their report was found
-                    if (lost.getReporterEmail() != null && !lost.getReporterEmail().isEmpty() && score >= 0.50) {
-                        boolean alreadyNotified = storage.getNotificationsByEmail(lost.getReporterEmail()).stream()
-                                .anyMatch(n -> n.getItemId() != null && n.getItemId() == lost.getId()
-                                        && n.getMatchedItemId() != null && n.getMatchedItemId() == found.getId());
-                        if (!alreadyNotified) {
-                            Notification mn = new Notification(
-                                    storage.getNextNotificationId(),
-                                    lost.getReporterEmail(),
-                                    "Possible Match Found for Your Lost Item!",
-                                    "A found item '" + found.getName() + "' matches your lost '" + lost.getName() + 
-                                            "' (" + Math.round(score * 100) + "% match confidence at " + found.getLocation() + "). Submit a claim if it's yours!",
-                                    "MATCH_FOUND",
-                                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-                            );
-                            mn.setItemId(lost.getId());
-                            mn.setMatchedItemId(found.getId());
-                            storage.addNotification(mn);
-                        }
-                    }
+            final Item lost = pair.getLostItem();
+            final Item found = pair.getFoundItem();
+            final double score = pair.getSimilarityScore();
+
+            Match match = new Match(
+                    lost.getId(),
+                    found.getId(),
+                    Math.round(score * 100.0) / 100.0,
+                    LocalDate.now().toString()
+            );
+            match.setLostItem(lost);
+            match.setFoundItem(found);
+            match.setMatchReason(generateMatchReason(lost, found, score));
+            generatedMatches.add(match);
+
+            // Notify the lost item reporter for strong matches
+            if (lost.getReporterEmail() != null
+                    && !lost.getReporterEmail().isEmpty()
+                    && score >= 0.50) {
+
+                boolean alreadyNotified = storage.getNotificationsByEmail(lost.getReporterEmail())
+                        .stream()
+                        .anyMatch(n -> n.getItemId() != null
+                                && n.getItemId() == lost.getId()
+                                && n.getMatchedItemId() != null
+                                && n.getMatchedItemId() == found.getId());
+
+                if (!alreadyNotified) {
+                    Notification notification = new Notification(
+                            storage.getNextNotificationId(),
+                            lost.getReporterEmail(),
+                            "Possible Match Found for Your Lost Item!",
+                            "A found item '" + found.getName()
+                                    + "' matches your lost '" + lost.getName()
+                                    + "' (" + Math.round(score * 100)
+                                    + "% match confidence at " + found.getLocation()
+                                    + "). Submit a claim if it's yours!",
+                            "MATCH_FOUND",
+                            LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                    );
+                    notification.setItemId(lost.getId());
+                    notification.setMatchedItemId(found.getId());
+                    storage.addNotification(notification);
                 }
             }
         }
 
-        // Sort matches descending by score using MergeSort
-        List<Match> sortedMatches = MergeSort.sort(generatedMatches, (a, b) -> Double.compare(b.getScore(), a.getScore()));
-        storage.setMatches(sortedMatches);
-        return sortedMatches;
+        storage.setMatches(generatedMatches);
+        return generatedMatches;
     }
+
 
     public List<Match> getMatchesForUser(String email) {
         if (email == null) return Collections.emptyList();
@@ -362,7 +436,7 @@ public class LostFoundService {
 
         // 1. Text Similarity via Dynamic Programming (LCS) + Token Set (Jaccard) (45% weight)
         double lcsScore = LcsDynamicProgramming.computeTokenLcsSimilarity(lostText, foundText);
-        double jaccardScore = computeJaccardSimilarity(lostText, foundText);
+        double jaccardScore = computeJaccardSimilarity(lostText, foundText); //jaccard compares unique words in 2 texts
         // Hybrid semantic score combining DP token order (LCS) and token overlap ratio (Jaccard)
         double textSimilarity = (lcsScore * 0.50) + (jaccardScore * 0.50);
         score += textSimilarity * 0.45;
@@ -501,6 +575,40 @@ public class LostFoundService {
             }
         }
         return result;
+    }
+
+    // Analytics & Diagnostics
+    public DSStats getDSStats() {
+        DSStats stats = new DSStats();
+        List<Item> all = storage.getAllItems();
+        stats.setTotalItems(all.size());
+        stats.setLostCount((int) all.stream().filter(i -> "LOST".equalsIgnoreCase(i.getType())).count());
+        stats.setFoundCount((int) all.stream().filter(i -> "FOUND".equalsIgnoreCase(i.getType())).count());
+        stats.setMatchedCount((int) all.stream().filter(i -> "CLAIM_PENDING".equalsIgnoreCase(i.getStatus()) || "MATCHED".equalsIgnoreCase(i.getStatus())).count());
+        stats.setResolvedCount((int) all.stream().filter(i -> "RETURNED".equalsIgnoreCase(i.getStatus()) || "RESOLVED".equalsIgnoreCase(i.getStatus())).count());
+
+        stats.setTrieNodeCount(searchTrie.getNodeCount());
+        stats.setTrieWordsIndexed(searchTrie.getWordCount());
+        stats.setAvlDateTreeNodes(dateTree.getSize());
+        stats.setAvlDateTreeHeight(dateTree.getHeight());
+        stats.setAvlLocationTreeNodes(locationTree.getSize());
+        stats.setAvlLocationTreeHeight(locationTree.getHeight());
+        stats.setPriorityHeapSize(priorityHeap.size());
+
+        PriorityItem top = priorityHeap.peek();
+        stats.setHighestPriorityScore(top != null ? top.getPriorityScore() : 0.0);
+
+        stats.setQuadTreeItemsCount(spatialTree.getTotalCount());
+        stats.setQuadTreeDepth(spatialTree.getMaxDepth());
+
+        Map<String, Integer> catDist = new HashMap<>();
+        for (Item item : all) {
+            String cat = item.getCategory() != null ? item.getCategory() : "Other";
+            catDist.put(cat, catDist.getOrDefault(cat, 0) + 1);
+        }
+        stats.setCategoryDistribution(catDist);
+
+        return stats;
     }
 
     public boolean canViewPrivateDetails(Item item, String viewerEmail) {
