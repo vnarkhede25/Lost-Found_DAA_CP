@@ -102,16 +102,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 460, backgroundColor: '#ffffff', padding: 0, overflow: 'hidden' }}
+        style={{
+          maxWidth: 460,
+          backgroundColor: '#ffffff',
+          padding: 0,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
       >
         {/* Header */}
         <div style={{
-          padding: '24px 28px',
+          padding: '20px 24px',
           borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: '#ffffff'
+          backgroundColor: '#ffffff',
+          flexShrink: 0,
         }}>
           <div>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
@@ -147,7 +155,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           gridTemplateColumns: '1fr 1fr',
           padding: '4px 24px 0',
           gap: 8,
-          backgroundColor: '#ffffff'
+          backgroundColor: '#ffffff',
+          borderBottom: '1px solid var(--border-subtle)',
+          flexShrink: 0,
         }}>
           <button
             type="button"
@@ -184,7 +194,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '24px 28px' }}>
+        <form onSubmit={handleSubmit} style={{ padding: '22px 24px', overflowY: 'auto', flex: 1, minHeight: 0 }}>
           {errorMsg && (
             <div style={{
               display: 'flex',

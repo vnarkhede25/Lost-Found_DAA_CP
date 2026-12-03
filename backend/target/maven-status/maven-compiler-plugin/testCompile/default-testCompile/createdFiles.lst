@@ -1,5 +1,6 @@
-com\lostfound\daa\BipartiteMatchingTest.class
-com\lostfound\daa\MergeSortTest$ItemKey.class
 com\lostfound\daa\LcsDynamicProgrammingTest.class
 com\lostfound\service\ClaimServiceTest.class
+com\lostfound\DatabasePersistenceAndSecurityTest.class
+com\lostfound\daa\MergeSortTest$ItemKey.class
 com\lostfound\daa\MergeSortTest.class
+com\lostfound\daa\GreedyMatchingTest.class
