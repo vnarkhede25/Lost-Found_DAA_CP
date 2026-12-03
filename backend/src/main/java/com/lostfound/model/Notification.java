@@ -20,8 +20,7 @@ public class Notification {
     @Column(nullable = false, length = 255)
     private String title;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
     @Column(name = "notif_type", length = 40)
@@ -61,8 +60,7 @@ public class Notification {
     @Column(name = "action_type", length = 40)
     private String actionType; // "VERIFY_CLAIM", "SHARE_CONTACT", "VIEW_MATCH"
 
-    @Lob
-    @Column(name = "proof_text")
+    @Column(name = "proof_text", columnDefinition = "TEXT")
     private String proofText;
 
     @Column(name = "finder_share_phone", nullable = false)

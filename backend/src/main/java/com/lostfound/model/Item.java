@@ -24,8 +24,7 @@ public class Item {
     @Column(nullable = false, length = 100)
     private String category;       // "Electronics", "IDs & Cards", "Bags & Wallets", "Keys", "Accessories", "Books & Stationery", "Other"
 
-    @Lob
-    @Column
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(nullable = false, length = 255)
@@ -43,8 +42,7 @@ public class Item {
     @Column(nullable = false, length = 40)
     private String status;         // "OPEN", "CLAIM_PENDING", "MATCHED", "RETURNED", "RESOLVED", "CLOSED"
 
-    @Lob
-    @Column(name = "photo_url")
+    @Column(name = "photo_url", columnDefinition = "TEXT")
     private String photoUrl;
 
     private double latitude;
@@ -63,8 +61,7 @@ public class Item {
     @Column(name = "verification_mode", length = 40)
     private String verificationMode; // "SECRET_CHALLENGE" or "PHYSICAL_INSPECTION"
 
-    @Lob
-    @Column(name = "private_verification_details")
+    @Column(name = "private_verification_details", columnDefinition = "TEXT")
     private String privateVerificationDetails; // Secret details kept private from public listings
 
     public Item() {

@@ -26,8 +26,7 @@ public class AuditLog {
     @Column(name = "target_id", nullable = false)
     private int targetId;
 
-    @Lob
-    @Column
+    @Column(columnDefinition = "TEXT")
     private String details;
 
     @Column(name = "event_timestamp", nullable = false, length = 64)

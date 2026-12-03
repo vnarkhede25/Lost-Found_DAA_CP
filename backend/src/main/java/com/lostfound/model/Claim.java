@@ -31,19 +31,16 @@ public class Claim {
     @Column(name = "contact_phone", length = 40)
     private String contactPhone;
 
-    @Lob
-    @Column(name = "description_proof")
+    @Column(name = "description_proof", columnDefinition = "TEXT")
     private String descriptionProof; // Secret identifying marks, serial numbers, wallpapers, contents
 
-    @Lob
-    @Column(name = "proof_photo_url")
+    @Column(name = "proof_photo_url", columnDefinition = "TEXT")
     private String proofPhotoUrl;
 
     @Column(nullable = false, length = 40)
     private String status; // PENDING, APPROVED, REJECTED, RETURNED_HANDED_OVER
 
-    @Lob
-    @Column(name = "admin_notes")
+    @Column(name = "admin_notes", columnDefinition = "TEXT")
     private String adminNotes; // Stated reason for approval or rejection
 
     @Column(name = "admin_email", length = 190)
@@ -87,8 +84,7 @@ public class Claim {
     @Column(name = "auto_verification_result", length = 64)
     private String autoVerificationResult; // "HIGH_CONFIDENCE", "MODERATE_MATCH", "LOW_MATCH", "PHYSICAL_VERIFICATION_REQUIRED"
 
-    @Lob
-    @Column(name = "verification_details")
+    @Column(name = "verification_details", columnDefinition = "TEXT")
     private String verificationDetails; // Explanatory breakdown of algorithm matching
 
     // Attached item snapshots for UI convenience
