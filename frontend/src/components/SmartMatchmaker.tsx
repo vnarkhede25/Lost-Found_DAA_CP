@@ -49,7 +49,7 @@ export const SmartMatchmaker: React.FC<SmartMatchmakerProps> = ({
               </h2>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', maxWidth: 700, margin: 0, lineHeight: 1.5 }}>
-              Candidate pairings automatically analyzed based on item descriptions, category agreement, campus dropzone proximity, and incident dates. Matches are suggestions and require ownership verification before handover.
+              Each lost report is paired with its best available found item using greedy maximum-weight matching over description, category, campus location, and date similarity. Matches are suggestions and require ownership verification before handover.
             </p>
           </div>
 
