@@ -1,5 +1,6 @@
 package com.lostfound.service;
 import com.lostfound.daa.GreedyMatching;
+import com.lostfound.daa.KmpStringMatching;
 import com.lostfound.daa.LcsDynamicProgramming;
 import com.lostfound.daa.MergeSort;
 import com.lostfound.ds.Trie;
@@ -213,13 +214,14 @@ public class LostFoundService {
         String q = query.trim().toLowerCase();
         List<Integer> ids = searchTrie.getSuggestions(q);
         Set<Integer> idSet = new LinkedHashSet<>(ids);
+        KmpStringMatching pattern = new KmpStringMatching(q);
 
         // Fallback / substring search for robustness
         for (Item item : storage.getAllItems()) {
-            if ((item.getName() != null && item.getName().toLowerCase().contains(q)) ||
-                (item.getDescription() != null && item.getDescription().toLowerCase().contains(q)) ||
-                (item.getLocation() != null && item.getLocation().toLowerCase().contains(q)) ||
-                (item.getCategory() != null && item.getCategory().toLowerCase().contains(q))) {
+            if ((item.getName() != null && pattern.matchesIn(item.getName().toLowerCase())) ||
+                (item.getDescription() != null && pattern.matchesIn(item.getDescription().toLowerCase())) ||
+                (item.getLocation() != null && pattern.matchesIn(item.getLocation().toLowerCase())) ||
+                (item.getCategory() != null && pattern.matchesIn(item.getCategory().toLowerCase()))) {
                 idSet.add(item.getId());
             }
         }
