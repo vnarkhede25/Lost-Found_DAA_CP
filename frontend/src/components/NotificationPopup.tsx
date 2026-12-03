@@ -148,6 +148,9 @@ export const NotificationPopup: React.FC<NotificationPopupProps> = ({
         style={{
           maxWidth: 520,
           width: '92%',
+          maxHeight: 'calc(100vh - 32px)',
+          display: 'flex',
+          flexDirection: 'column',
           backgroundColor: '#ffffff',
           borderRadius: '18px',
           boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
@@ -163,6 +166,7 @@ export const NotificationPopup: React.FC<NotificationPopupProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexShrink: 0,
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -239,7 +243,7 @@ export const NotificationPopup: React.FC<NotificationPopupProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '22px' }}>
+        <div style={{ padding: '22px', overflowY: 'auto', minHeight: 0 }}>
           <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--text-primary)' }}>
             {notification.title}
           </h3>

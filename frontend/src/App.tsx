@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Item, Match, Notification } from './types';
 import { apiClient } from './api/client';
 import { Navbar } from './components/Navbar';
@@ -290,8 +290,11 @@ export const App: React.FC = () => {
     await fetchUserNotifications();
   };
 
-  const myLostReports = allItems.filter(
-    i => i.type === 'LOST' && i.reporterEmail && currentUser && i.reporterEmail.toLowerCase() === currentUser.toLowerCase()
+  const myLostReports = useMemo(
+    () => allItems.filter(
+      i => i.type === 'LOST' && i.reporterEmail && currentUser && i.reporterEmail.toLowerCase() === currentUser.toLowerCase()
+    ),
+    [allItems, currentUser]
   );
 
   const unreadNotifCount = notifications.filter(n => !n.read).length;
